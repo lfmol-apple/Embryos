@@ -5,6 +5,7 @@ import { FiltrosPive } from "./filtros-pive";
 import { PiveInterativo } from "./pive-interativo";
 import type { SessaoUI } from "./pive-interativo";
 import { Suspense } from "react";
+import { getSession } from "@/lib/session";
 
 interface SearchParams {
   doadoraId?: string;
@@ -19,7 +20,8 @@ export default async function PivePage({
 }: {
   searchParams: Promise<SearchParams>;
 }) {
-  const db = await getDb();
+  const [db, session] = await Promise.all([getDb(), getSession()]);
+  const isEmpresaAdmin = session.isEmpresaAdmin ?? true;
   const params = await searchParams;
 
   const [todasSessoes, doadoras, touros, clientes, estoques] = await Promise.all([
@@ -128,6 +130,7 @@ export default async function PivePage({
         touros={touros}
         clientes={clientes}
         estoques={estoquesUI}
+        isEmpresaAdmin={isEmpresaAdmin}
       />
     </div>
   );

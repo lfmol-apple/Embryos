@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Pencil, ClipboardList } from "lucide-react";
 import Link from "next/link";
+import { ConfirmarAdmin } from "@/components/confirmar-admin";
 type SessaoCompleta = {
   id: number;
   dataOpu: Date | string;
@@ -54,9 +55,10 @@ interface Props {
   touros: TouroItem[];
   clientes: ClienteItem[];
   estoques: EstoqueItem[];
+  isEmpresaAdmin: boolean;
 }
 
-export function EditarSessaoForm({ sessao, doadoras, touros, clientes, estoques }: Props) {
+export function EditarSessaoForm({ sessao, doadoras, touros, clientes, estoques, isEmpresaAdmin }: Props) {
   const router = useRouter();
   const [open,           setOpen]           = useState(false);
   const [saved,          setSaved]          = useState(false);
@@ -107,14 +109,22 @@ export function EditarSessaoForm({ sessao, doadoras, touros, clientes, estoques 
 
   return (
     <>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="h-7 w-7 p-0 text-slate-400 hover:text-blue-600"
-        onClick={() => { setSaved(false); setOpen(true); }}
-      >
-        <Pencil size={14} />
-      </Button>
+      {isEmpresaAdmin ? (
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-7 w-7 p-0 text-slate-400 hover:text-blue-600"
+          onClick={() => { setSaved(false); setOpen(true); }}
+        >
+          <Pencil size={14} />
+        </Button>
+      ) : (
+        <ConfirmarAdmin descricao="editar esta sessão PIVE" onConfirmado={() => { setSaved(false); setOpen(true); }}>
+          <Button variant="ghost" size="icon" className="h-7 w-7 p-0 text-slate-400 hover:text-blue-600">
+            <Pencil size={14} />
+          </Button>
+        </ConfirmarAdmin>
+      )}
 
       <Dialog open={open} onOpenChange={(v) => { if (!v) fechar(); }}>
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">

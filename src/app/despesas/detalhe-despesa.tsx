@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { marcarDespesaPaga, excluirDespesa } from "./actions";
 import { EditarDespesaForm } from "./editar-despesa-form";
 import { formatBRL, formatDate } from "@/lib/format";
+import { ConfirmarAdmin } from "@/components/confirmar-admin";
 import type { Despesa } from "@/generated/prisma";
 
 const LABELS_CENTRO: Record<string, string> = {
@@ -30,9 +31,10 @@ type Props = {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   despesa: Despesa;
+  isEmpresaAdmin: boolean;
 };
 
-export function DetalheDespesa({ open, onOpenChange, despesa }: Props) {
+export function DetalheDespesa({ open, onOpenChange, despesa, isEmpresaAdmin }: Props) {
   const [editando, setEditando] = useState(false);
 
   const status   = computeStatus(despesa.status, despesa.vencimento);
@@ -92,24 +94,46 @@ export function DetalheDespesa({ open, onOpenChange, despesa }: Props) {
 
             <div className="flex gap-2 justify-end flex-wrap">
               {status !== "PAGO" && (
+                isEmpresaAdmin ? (
+                  <Button
+                    variant="outline"
+                    className="text-emerald-700 border-emerald-300 hover:bg-emerald-50"
+                    onClick={() => { if (confirm("Marcar como pago?")) { marcarDespesaPaga(despesa.id); handleFechar(); } }}
+                  >
+                    Marcar como Pago
+                  </Button>
+                ) : (
+                  <ConfirmarAdmin descricao="marcar esta despesa como paga" onConfirmado={() => { marcarDespesaPaga(despesa.id); handleFechar(); }}>
+                    <Button variant="outline" className="text-emerald-700 border-emerald-300 hover:bg-emerald-50">
+                      Marcar como Pago
+                    </Button>
+                  </ConfirmarAdmin>
+                )
+              )}
+              {isEmpresaAdmin ? (
+                <Button variant="outline" onClick={() => setEditando(true)}>
+                  Editar
+                </Button>
+              ) : (
+                <ConfirmarAdmin descricao="editar esta despesa" onConfirmado={() => setEditando(true)}>
+                  <Button variant="outline">Editar</Button>
+                </ConfirmarAdmin>
+              )}
+              {isEmpresaAdmin ? (
                 <Button
                   variant="outline"
-                  className="text-emerald-700 border-emerald-300 hover:bg-emerald-50"
-                  onClick={() => { if (confirm("Marcar como pago?")) { marcarDespesaPaga(despesa.id); handleFechar(); } }}
+                  className="text-red-600 border-red-300 hover:bg-red-50"
+                  onClick={() => { if (confirm("Excluir esta despesa?")) { excluirDespesa(despesa.id); handleFechar(); } }}
                 >
-                  Marcar como Pago
+                  Excluir
                 </Button>
+              ) : (
+                <ConfirmarAdmin descricao="excluir esta despesa" onConfirmado={() => { excluirDespesa(despesa.id); handleFechar(); }}>
+                  <Button variant="outline" className="text-red-600 border-red-300 hover:bg-red-50">
+                    Excluir
+                  </Button>
+                </ConfirmarAdmin>
               )}
-              <Button variant="outline" onClick={() => setEditando(true)}>
-                Editar
-              </Button>
-              <Button
-                variant="outline"
-                className="text-red-600 border-red-300 hover:bg-red-50"
-                onClick={() => { if (confirm("Excluir esta despesa?")) { excluirDespesa(despesa.id); handleFechar(); } }}
-              >
-                Excluir
-              </Button>
             </div>
           </>
         )}

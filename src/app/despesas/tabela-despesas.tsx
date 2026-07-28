@@ -24,9 +24,9 @@ const STATUS_MAP = {
   A_PAGAR: { label: "A Pagar",  cls: "bg-amber-100 text-amber-700"    },
 };
 
-type Props = { despesas: Despesa[] };
+type Props = { despesas: Despesa[]; isEmpresaAdmin: boolean };
 
-export function TabelaDespesas({ despesas }: Props) {
+export function TabelaDespesas({ despesas, isEmpresaAdmin }: Props) {
   const [selected, setSelected] = useState<Despesa | null>(null);
 
   const totalGeral = despesas.reduce((s, d) => s + d.numUnidades * d.valorUnitario, 0);
@@ -88,6 +88,7 @@ export function TabelaDespesas({ despesas }: Props) {
           open={selected !== null}
           onOpenChange={(v) => { if (!v) setSelected(null); }}
           despesa={selected}
+          isEmpresaAdmin={isEmpresaAdmin}
         />
       )}
     </>

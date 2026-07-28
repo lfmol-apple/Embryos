@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { marcarFaturamentoPago, reverterFaturamentoPendente, excluirFaturamento } from "./actions";
 import { EditarFaturamentoForm } from "./editar-faturamento-form";
 import { formatBRL, formatDate } from "@/lib/format";
+import { ConfirmarAdmin } from "@/components/confirmar-admin";
 import type { Cliente, Faturamento } from "@/generated/prisma";
 
 type FaturamentoComCliente = Faturamento & { cliente: Cliente };
@@ -27,9 +28,10 @@ type Props = {
   onOpenChange: (v: boolean) => void;
   faturamento: FaturamentoComCliente;
   clientes: Cliente[];
+  isEmpresaAdmin: boolean;
 };
 
-export function DetalheFaturamento({ open, onOpenChange, faturamento, clientes }: Props) {
+export function DetalheFaturamento({ open, onOpenChange, faturamento, clientes, isEmpresaAdmin }: Props) {
   const [editando, setEditando] = useState(false);
 
   const status   = computeStatus(faturamento.status, faturamento.vencimento);
@@ -102,33 +104,63 @@ export function DetalheFaturamento({ open, onOpenChange, faturamento, clientes }
 
             <div className="flex gap-2 justify-end flex-wrap">
               {status !== "PAGO" && (
-                <Button
-                  variant="outline"
-                  className="text-emerald-700 border-emerald-300 hover:bg-emerald-50"
-                  onClick={() => { if (confirm("Marcar como pago?")) { marcarFaturamentoPago(faturamento.id); handleFechar(); } }}
-                >
-                  Marcar como Pago
-                </Button>
+                isEmpresaAdmin ? (
+                  <Button
+                    variant="outline"
+                    className="text-emerald-700 border-emerald-300 hover:bg-emerald-50"
+                    onClick={() => { if (confirm("Marcar como pago?")) { marcarFaturamentoPago(faturamento.id); handleFechar(); } }}
+                  >
+                    Marcar como Pago
+                  </Button>
+                ) : (
+                  <ConfirmarAdmin descricao="marcar este faturamento como pago" onConfirmado={() => { marcarFaturamentoPago(faturamento.id); handleFechar(); }}>
+                    <Button variant="outline" className="text-emerald-700 border-emerald-300 hover:bg-emerald-50">
+                      Marcar como Pago
+                    </Button>
+                  </ConfirmarAdmin>
+                )
               )}
               {status === "PAGO" && (
+                isEmpresaAdmin ? (
+                  <Button
+                    variant="outline"
+                    className="text-amber-700 border-amber-300 hover:bg-amber-50"
+                    onClick={() => { if (confirm("Reverter para pendente (A Vencer)?")) { reverterFaturamentoPendente(faturamento.id); handleFechar(); } }}
+                  >
+                    Reverter para Pendente
+                  </Button>
+                ) : (
+                  <ConfirmarAdmin descricao="reverter este faturamento para pendente" onConfirmado={() => { reverterFaturamentoPendente(faturamento.id); handleFechar(); }}>
+                    <Button variant="outline" className="text-amber-700 border-amber-300 hover:bg-amber-50">
+                      Reverter para Pendente
+                    </Button>
+                  </ConfirmarAdmin>
+                )
+              )}
+              {isEmpresaAdmin ? (
+                <Button variant="outline" onClick={() => setEditando(true)}>
+                  Editar
+                </Button>
+              ) : (
+                <ConfirmarAdmin descricao="editar este faturamento" onConfirmado={() => setEditando(true)}>
+                  <Button variant="outline">Editar</Button>
+                </ConfirmarAdmin>
+              )}
+              {isEmpresaAdmin ? (
                 <Button
                   variant="outline"
-                  className="text-amber-700 border-amber-300 hover:bg-amber-50"
-                  onClick={() => { if (confirm("Reverter para pendente (A Vencer)?")) { reverterFaturamentoPendente(faturamento.id); handleFechar(); } }}
+                  className="text-red-600 border-red-300 hover:bg-red-50"
+                  onClick={() => { if (confirm("Excluir este faturamento?")) { excluirFaturamento(faturamento.id); handleFechar(); } }}
                 >
-                  Reverter para Pendente
+                  Excluir
                 </Button>
+              ) : (
+                <ConfirmarAdmin descricao="excluir este faturamento" onConfirmado={() => { excluirFaturamento(faturamento.id); handleFechar(); }}>
+                  <Button variant="outline" className="text-red-600 border-red-300 hover:bg-red-50">
+                    Excluir
+                  </Button>
+                </ConfirmarAdmin>
               )}
-              <Button variant="outline" onClick={() => setEditando(true)}>
-                Editar
-              </Button>
-              <Button
-                variant="outline"
-                className="text-red-600 border-red-300 hover:bg-red-50"
-                onClick={() => { if (confirm("Excluir este faturamento?")) { excluirFaturamento(faturamento.id); handleFechar(); } }}
-              >
-                Excluir
-              </Button>
             </div>
           </>
         )}

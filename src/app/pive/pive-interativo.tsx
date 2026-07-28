@@ -65,6 +65,7 @@ interface Props {
   touros: TouroItem[];
   clientes: ClienteItem[];
   estoques: EstoqueItem[];
+  isEmpresaAdmin: boolean;
 }
 
 function aprovClass(ratio: number) {
@@ -80,7 +81,7 @@ const DIM_LABELS: Record<Dim, string> = {
   doadora:  "Doadora",
 };
 
-export function PiveInterativo({ sessoes, doadoras, touros, clientes, estoques }: Props) {
+export function PiveInterativo({ sessoes, doadoras, touros, clientes, estoques, isEmpresaAdmin }: Props) {
   const [dim,        setDim]        = useState<Dim>("destino");
   const [filtroAtivo, setFiltroAtivo] = useState<string | null>(null);
 
@@ -330,8 +331,9 @@ export function PiveInterativo({ sessoes, doadoras, touros, clientes, estoques }
                             touros={touros}
                             clientes={clientes}
                             estoques={estoques}
+                            isEmpresaAdmin={isEmpresaAdmin}
                           />
-                          <BtnExcluirPive id={s.id} />
+                          <BtnExcluirPive id={s.id} isEmpresaAdmin={isEmpresaAdmin} />
                         </div>
                       </TableCell>
                     </TableRow>

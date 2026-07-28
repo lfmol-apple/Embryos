@@ -1,4 +1,5 @@
 import { getDb } from "@/lib/db";
+import { getSession } from "@/lib/session";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Snowflake } from "lucide-react";
 import { formatDate } from "@/lib/format";
@@ -9,7 +10,8 @@ import { EstoqueSemenFiltros } from "./estoque-filtros";
 import { EmbriaoFiltros } from "./embrio-filtros";
 
 export default async function SemenPage() {
-  const db = await getDb();
+  const [db, session] = await Promise.all([getDb(), getSession()]);
+  const isEmpresaAdmin = session.isEmpresaAdmin ?? true;
   const [touros, clientes, estoque, embrioes, sessoes] = await Promise.all([
     db.touro.findMany({ orderBy: { nome: "asc" } }),
     db.cliente.findMany({ orderBy: { nome: "asc" } }),
@@ -80,7 +82,7 @@ export default async function SemenPage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <EmbriaoFiltros embrioes={embrioes} />
+          <EmbriaoFiltros embrioes={embrioes} isEmpresaAdmin={isEmpresaAdmin} />
         </CardContent>
       </Card>
     </div>

@@ -1,4 +1,5 @@
 import { getDb } from "@/lib/db";
+import { getSession } from "@/lib/session";
 import { formatBRL } from "@/lib/format";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DespesaForm } from "./despesa-form";
@@ -28,7 +29,8 @@ function buildMesLabel(ano: number, mes: number): string {
 }
 
 export default async function DespesasPage({ searchParams }: { searchParams: SearchParams }) {
-  const db = await getDb();
+  const [db, session] = await Promise.all([getDb(), getSession()]);
+  const isEmpresaAdmin = session.isEmpresaAdmin ?? true;
   const params = await searchParams;
 
   const hoje  = new Date();
@@ -196,7 +198,7 @@ export default async function DespesasPage({ searchParams }: { searchParams: Sea
           <FiltrosDespesas defaults={filtroDefaults} />
         </CardContent>
         <CardContent className="p-0">
-          <TabelaDespesas despesas={despesas} />
+          <TabelaDespesas despesas={despesas} isEmpresaAdmin={isEmpresaAdmin} />
         </CardContent>
       </Card>
     </div>

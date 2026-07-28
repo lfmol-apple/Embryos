@@ -1,4 +1,5 @@
 import { getDb } from "@/lib/db";
+import { getSession } from "@/lib/session";
 import { formatBRL } from "@/lib/format";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,7 +20,8 @@ type SearchParams = Promise<{
 }>;
 
 export default async function FaturamentoPage({ searchParams }: { searchParams: SearchParams }) {
-  const db = await getDb();
+  const [db, session] = await Promise.all([getDb(), getSession()]);
+  const isEmpresaAdmin = session.isEmpresaAdmin ?? true;
   const params = await searchParams;
 
   const hoje      = new Date();
@@ -266,7 +268,7 @@ export default async function FaturamentoPage({ searchParams }: { searchParams: 
           )}
 
           <CardContent className="p-0">
-            <TabelaFaturamento faturamentos={faturamentos} clientes={clientes} />
+            <TabelaFaturamento faturamentos={faturamentos} clientes={clientes} isEmpresaAdmin={isEmpresaAdmin} />
           </CardContent>
         </Card>
       </div>

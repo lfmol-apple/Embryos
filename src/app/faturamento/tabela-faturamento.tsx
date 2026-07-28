@@ -35,9 +35,10 @@ function rowBg(status: string, vencimento: Date): string {
 type Props = {
   faturamentos: FaturamentoComCliente[];
   clientes: Cliente[];
+  isEmpresaAdmin: boolean;
 };
 
-export function TabelaFaturamento({ faturamentos, clientes }: Props) {
+export function TabelaFaturamento({ faturamentos, clientes, isEmpresaAdmin }: Props) {
   const [selected, setSelected] = useState<FaturamentoComCliente | null>(null);
   const hoje = new Date();
 
@@ -119,6 +120,7 @@ export function TabelaFaturamento({ faturamentos, clientes }: Props) {
           onOpenChange={(v) => { if (!v) setSelected(null); }}
           faturamento={selected}
           clientes={clientes}
+          isEmpresaAdmin={isEmpresaAdmin}
         />
       )}
     </>

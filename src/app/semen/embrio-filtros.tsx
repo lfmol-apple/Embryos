@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Filter, Trash2 } from "lucide-react";
 import { formatDate } from "@/lib/format";
 import { excluirEmbriao } from "./actions";
+import { ConfirmarAdmin } from "@/components/confirmar-admin";
 
 type EmbriaoItem = {
   id:          number;
@@ -25,9 +26,9 @@ type EmbriaoItem = {
   };
 };
 
-type Props = { embrioes: EmbriaoItem[] };
+type Props = { embrioes: EmbriaoItem[]; isEmpresaAdmin: boolean };
 
-export function EmbriaoFiltros({ embrioes }: Props) {
+export function EmbriaoFiltros({ embrioes, isEmpresaAdmin }: Props) {
   const [doadoraId, setDoadoraId] = useState("_todos");
   const [touroId,   setTouroId]   = useState("_todos");
   const [clienteId, setClienteId] = useState("_todos");
@@ -196,11 +197,19 @@ export function EmbriaoFiltros({ embrioes }: Props) {
                 </TableCell>
                 <TableCell className="text-right font-bold">{e.numEmbrioes}</TableCell>
                 <TableCell>
-                  <form action={excluirEmbriao.bind(null, e.id)}>
-                    <Button type="submit" variant="ghost" size="icon" className="text-slate-300 hover:text-red-500 h-7 w-7">
-                      <Trash2 size={13} />
-                    </Button>
-                  </form>
+                  {isEmpresaAdmin ? (
+                    <form action={excluirEmbriao.bind(null, e.id)}>
+                      <Button type="submit" variant="ghost" size="icon" className="text-slate-300 hover:text-red-500 h-7 w-7">
+                        <Trash2 size={13} />
+                      </Button>
+                    </form>
+                  ) : (
+                    <ConfirmarAdmin descricao="excluir este embrião" onConfirmado={() => excluirEmbriao(e.id)}>
+                      <Button variant="ghost" size="icon" className="text-slate-300 hover:text-red-500 h-7 w-7">
+                        <Trash2 size={13} />
+                      </Button>
+                    </ConfirmarAdmin>
+                  )}
                 </TableCell>
               </TableRow>
             ))
