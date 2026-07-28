@@ -33,6 +33,16 @@ model Empresa {
   atualizadoEm DateTime @updatedAt
 }
 
+model UsuarioEmpresa {
+  id        Int      @id @default(autoincrement())
+  empresaId Int
+  nome      String
+  email     String   @unique
+  senhaHash String
+  ativo     Boolean  @default(true)
+  criadoEm  DateTime @default(now())
+}
+
 model Cliente {
   id          Int      @id @default(autoincrement())
   empresaId   Int      @default(1)

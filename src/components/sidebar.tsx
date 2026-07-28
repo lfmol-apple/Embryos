@@ -32,12 +32,14 @@ const links = [
 ];
 
 interface SidebarProps {
-  logoPath?:    string;
-  empresaNome?: string;
-  isAdmin?:     boolean;
+  logoPath?:       string;
+  empresaNome?:    string;
+  isAdmin?:        boolean;
+  isEmpresaAdmin?: boolean;
+  usuarioNome?:    string;
 }
 
-export function Sidebar({ logoPath, empresaNome, isAdmin }: SidebarProps = {}) {
+export function Sidebar({ logoPath, empresaNome, isAdmin, isEmpresaAdmin, usuarioNome }: SidebarProps = {}) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -100,7 +102,14 @@ export function Sidebar({ logoPath, empresaNome, isAdmin }: SidebarProps = {}) {
       {nav}
 
       <div className="px-5 mt-4 pt-4 flex flex-col gap-2" style={{ borderTop: "1px solid rgba(255,255,255,0.07)" }}>
-        <p className="text-xs text-slate-500 truncate">{empresaNome ?? "Sistema de Gestão"}</p>
+        <p className="text-xs text-slate-500 truncate">
+          {usuarioNome ? `${usuarioNome} · Colaborador` : (empresaNome ?? "Sistema de Gestão")}
+        </p>
+        {isEmpresaAdmin && (
+          <Link href="/usuarios" className="text-xs text-blue-400 hover:text-blue-300 transition-colors">
+            👥 Gerenciar usuários
+          </Link>
+        )}
         {isAdmin && (
           <Link href="/admin/empresas" className="text-xs text-violet-400 hover:text-violet-300 transition-colors">
             ⚙ Gerenciar empresas

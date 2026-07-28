@@ -3,13 +3,13 @@ import { cookies } from "next/headers";
 
 export interface SessionData {
   isLoggedIn: boolean;
-  empresaId?:   number;
-  empresaNome?: string;
-  logoPath?:    string;
-  isAdmin?:     boolean;
-  // Legacy
-  userId?: number;
-  nome?:   string;
+  empresaId?:      number;
+  empresaNome?:    string;
+  logoPath?:       string;
+  isAdmin?:        boolean; // admin do sistema (gerencia todas as empresas)
+  isEmpresaAdmin?: boolean; // dono/admin da empresa — pode editar e excluir
+  usuarioId?:      number;  // id do UsuarioEmpresa colaborador (se não for o dono)
+  usuarioNome?:    string;
 }
 
 export const sessionOptions = {
@@ -18,7 +18,7 @@ export const sessionOptions = {
   cookieOptions: {
     secure:   process.env.NODE_ENV === "production",
     httpOnly: true,
-    maxAge:   60 * 60 * 24 * 30, // 30 dias
+    maxAge:   60 * 60 * 24 * 30,
   },
 };
 
