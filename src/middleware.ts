@@ -27,7 +27,7 @@ export async function middleware(request: NextRequest) {
       sessionOptions,
     );
 
-    if (!session.isLoggedIn) {
+    if (!session.isLoggedIn || !session.empresaId) {
       return NextResponse.redirect(new URL("/login", request.url));
     }
   } catch {

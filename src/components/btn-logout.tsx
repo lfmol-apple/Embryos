@@ -8,9 +8,9 @@ export function BtnLogout() {
     <form action={logoutAction}>
       <button
         type="submit"
-        className="flex items-center gap-2 text-xs text-slate-500 hover:text-red-400 transition-colors w-full"
+        className="flex items-center gap-2 w-full px-3 py-2 rounded-lg text-sm font-medium text-red-400 hover:bg-red-500/15 hover:text-red-300 transition-all"
       >
-        <LogOut size={13} />
+        <LogOut size={15} />
         Sair
       </button>
     </form>

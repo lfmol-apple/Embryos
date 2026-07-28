@@ -14,6 +14,7 @@ import {
   Menu,
   X,
   Snowflake,
+  Building2,
 } from "lucide-react";
 import { BtnLogout } from "@/components/btn-logout";
 import { cn } from "@/lib/utils";
@@ -27,6 +28,7 @@ const links = [
   { href: "/despesas",        label: "Despesas",       icon: TrendingDown },
   { href: "/dre",             label: "DRE",            icon: BarChart3 },
   { href: "/cadastros",       label: "Cadastros",      icon: BookUser },
+  { href: "/perfil",          label: "Minha Empresa",  icon: Building2 },
 ];
 
 interface SidebarProps {
@@ -47,7 +49,7 @@ export function Sidebar({ logoPath, empresaNome, isAdmin }: SidebarProps = {}) {
     return () => { document.body.style.overflow = ""; };
   }, [open]);
 
-  if (pathname === "/login") return null;
+  if (pathname === "/login" || pathname === "/registro") return null;
 
   const nav = (
     <nav className="flex flex-col gap-0.5 px-3 flex-1">
@@ -74,13 +76,16 @@ export function Sidebar({ logoPath, empresaNome, isAdmin }: SidebarProps = {}) {
 
   const inner = (
     <>
-      {/* Logo da empresa */}
+      {/* Logo da empresa + botão sair */}
       <div className="px-4 mb-2">
         <img
           src={logoPath ?? "/logo-progene.png"}
           alt={empresaNome ?? "Sistema"}
           className="w-full rounded-lg ring-1 ring-white/15"
         />
+        <div className="mt-2">
+          <BtnLogout />
+        </div>
       </div>
 
       {/* Banner */}
@@ -101,7 +106,6 @@ export function Sidebar({ logoPath, empresaNome, isAdmin }: SidebarProps = {}) {
             ⚙ Gerenciar empresas
           </Link>
         )}
-        <BtnLogout />
       </div>
     </>
   );
