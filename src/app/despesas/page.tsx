@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { formatBRL } from "@/lib/format";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DespesaForm } from "./despesa-form";
@@ -28,6 +28,7 @@ function buildMesLabel(ano: number, mes: number): string {
 }
 
 export default async function DespesasPage({ searchParams }: { searchParams: SearchParams }) {
+  const db = await getDb();
   const params = await searchParams;
 
   const hoje  = new Date();
@@ -58,8 +59,8 @@ export default async function DespesasPage({ searchParams }: { searchParams: Sea
   }
 
   const [despesas, todasParaKpi] = await Promise.all([
-    prisma.despesa.findMany({ where, orderBy: { data: "desc" } }),
-    prisma.despesa.findMany({ orderBy: { data: "desc" } }),
+    db.despesa.findMany({ where, orderBy: { data: "desc" } }),
+    db.despesa.findMany({ orderBy: { data: "desc" } }),
   ]);
 
   const total   = todasParaKpi.reduce((s, d) => s + d.numUnidades * d.valorUnitario, 0);

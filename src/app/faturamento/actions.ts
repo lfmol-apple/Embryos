@@ -1,12 +1,13 @@
 "use server";
 
-import { prisma } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { revalidatePath } from "next/cache";
 import { randomUUID } from "crypto";
 
 type ItemFaturamento = { produto: string; numUnidades: string; valorUnitario: string };
 
 export async function criarFaturamento(formData: FormData) {
+  const db = await getDb();
   const data      = new Date(formData.get("data") as string);
   const fazenda   = (formData.get("fazenda") as string) || "";
   const clienteId = parseInt(formData.get("clienteId") as string);
@@ -15,7 +16,7 @@ export async function criarFaturamento(formData: FormData) {
   const grupoId = randomUUID();
 
   for (const item of itens) {
-    await prisma.faturamento.create({
+    await db.faturamento.create({
       data: {
         data,
         fazenda,
@@ -35,7 +36,8 @@ export async function criarFaturamento(formData: FormData) {
 }
 
 export async function marcarFaturamentoPago(id: number) {
-  await prisma.faturamento.update({
+  const db = await getDb();
+  await db.faturamento.update({
     where: { id },
     data: { status: "PAGO", dataPagamento: new Date() },
   });
@@ -44,7 +46,8 @@ export async function marcarFaturamentoPago(id: number) {
 }
 
 export async function reverterFaturamentoPendente(id: number) {
-  await prisma.faturamento.update({
+  const db = await getDb();
+  await db.faturamento.update({
     where: { id },
     data: { status: "A_VENCER", dataPagamento: null },
   });
@@ -53,12 +56,14 @@ export async function reverterFaturamentoPendente(id: number) {
 }
 
 export async function excluirFaturamento(id: number) {
-  await prisma.faturamento.delete({ where: { id } });
+  const db = await getDb();
+  await db.faturamento.delete({ where: { id } });
   revalidatePath("/faturamento");
   revalidatePath("/");
 }
 
 export async function editarFaturamento(id: number, formData: FormData) {
+  const db = await getDb();
   const data          = new Date(formData.get("data") as string);
   const fazenda       = (formData.get("fazenda") as string) || "";
   const clienteId     = parseInt(formData.get("clienteId") as string);
@@ -73,7 +78,7 @@ export async function editarFaturamento(id: number, formData: FormData) {
   const dataPagamento = isPago && dataPagRaw ? new Date(dataPagRaw) : null;
   const status        = isPago ? "PAGO" : "A_VENCER";
 
-  await prisma.faturamento.update({
+  await db.faturamento.update({
     where: { id },
     data: { data, fazenda, clienteId, produto, numUnidades, valorUnitario, vencimento, status, dataPagamento },
   });

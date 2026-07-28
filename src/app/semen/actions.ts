@@ -1,9 +1,10 @@
 "use server";
 
-import { prisma } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { revalidatePath } from "next/cache";
 
 export async function criarEstoqueSemen(formData: FormData) {
+  const db = await getDb();
   const touroId     = parseInt(formData.get("touroId") as string);
   const clienteIdRaw = formData.get("clienteId") as string;
   const clienteId   = clienteIdRaw ? parseInt(clienteIdRaw) : null;
@@ -16,18 +17,20 @@ export async function criarEstoqueSemen(formData: FormData) {
   const rack        = formData.get("rack") as string;
   const observacoes = (formData.get("observacoes") as string) || null;
 
-  await prisma.estoqueSemen.create({
+  await db.estoqueSemen.create({
     data: { touroId, clienteId, tipoSemen, partida, tipoPartida, numPalhetas, botijao, caneco, rack, observacoes },
   });
   revalidatePath("/semen");
 }
 
 export async function excluirEstoqueSemen(id: number) {
-  await prisma.estoqueSemen.delete({ where: { id } });
+  const db = await getDb();
+  await db.estoqueSemen.delete({ where: { id } });
   revalidatePath("/semen");
 }
 
 export async function criarEmbriaoCriopreservado(formData: FormData) {
+  const db = await getDb();
   const sessaoId    = parseInt(formData.get("sessaoId") as string);
   const palheta     = formData.get("palheta") as string;
   const numEmbrioes = parseInt(formData.get("numEmbrioes") as string) || 1;
@@ -37,13 +40,14 @@ export async function criarEmbriaoCriopreservado(formData: FormData) {
   const rack        = formData.get("rack") as string;
   const observacoes = (formData.get("observacoes") as string) || null;
 
-  await prisma.embriaoCriopreservado.create({
+  await db.embriaoCriopreservado.create({
     data: { sessaoId, palheta, numEmbrioes, tipo, botijao, caneco, rack, observacoes },
   });
   revalidatePath("/semen");
 }
 
 export async function excluirEmbriao(id: number) {
-  await prisma.embriaoCriopreservado.delete({ where: { id } });
+  const db = await getDb();
+  await db.embriaoCriopreservado.delete({ where: { id } });
   revalidatePath("/semen");
 }

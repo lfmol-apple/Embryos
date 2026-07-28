@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { createElement, type ReactElement } from "react";
 import type { DocumentProps } from "@react-pdf/renderer";
-import { prisma } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { RelatorioPDF } from "@/app/relatorios/relatorio-pdf";
 import fs from "fs";
 import path from "path";
@@ -28,10 +28,12 @@ export async function GET(request: NextRequest) {
       }
     : undefined;
 
+  const db = await getDb();
+
   const [doadoras, touros, clientes] = await Promise.all([
-    prisma.doadora.findMany({ select: { id: true, nome: true, rgd: true } }),
-    prisma.touro.findMany({   select: { id: true, nome: true, rgd: true } }),
-    prisma.cliente.findMany({ select: { id: true, nome: true } }),
+    db.doadora.findMany({ select: { id: true, nome: true, rgd: true } }),
+    db.touro.findMany({   select: { id: true, nome: true, rgd: true } }),
+    db.cliente.findMany({ select: { id: true, nome: true } }),
   ]);
 
   let titulo = "";
@@ -41,7 +43,7 @@ export async function GET(request: NextRequest) {
   else if (tipo === "tecnicoopu") titulo = `Técnico OPU: ${entidadeId}`;
   else if (tipo === "labcampo")   titulo = `Lab. Campo: ${entidadeId}`;
 
-  const sessoes = await prisma.sessaoPive.findMany({
+  const sessoes = await db.sessaoPive.findMany({
     where: {
       ...(tipo === "doadora"    ? { doadoraId:  id }         : {}),
       ...(tipo === "touro"      ? { touroId:    id }         : {}),

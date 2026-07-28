@@ -1,9 +1,10 @@
 "use server";
 
-import { prisma } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { revalidatePath } from "next/cache";
 
 export async function criarDespesa(formData: FormData) {
+  const db = await getDb();
   const data          = new Date(formData.get("data") as string);
   const centroCusto   = formData.get("centroCusto") as string;
   const motivo        = formData.get("motivo") as string;
@@ -12,7 +13,7 @@ export async function criarDespesa(formData: FormData) {
   const vencStr       = formData.get("vencimento") as string;
   const vencimento    = vencStr ? new Date(vencStr) : null;
 
-  await prisma.despesa.create({
+  await db.despesa.create({
     data: { data, centroCusto, motivo, numUnidades, valorUnitario, vencimento, status: "A_PAGAR" },
   });
   revalidatePath("/despesas");
@@ -20,7 +21,8 @@ export async function criarDespesa(formData: FormData) {
 }
 
 export async function marcarDespesaPaga(id: number) {
-  await prisma.despesa.update({
+  const db = await getDb();
+  await db.despesa.update({
     where: { id },
     data: { status: "PAGO", dataPagamento: new Date() },
   });
@@ -29,12 +31,14 @@ export async function marcarDespesaPaga(id: number) {
 }
 
 export async function excluirDespesa(id: number) {
-  await prisma.despesa.delete({ where: { id } });
+  const db = await getDb();
+  await db.despesa.delete({ where: { id } });
   revalidatePath("/despesas");
   revalidatePath("/");
 }
 
 export async function editarDespesa(id: number, formData: FormData) {
+  const db = await getDb();
   const data          = new Date(formData.get("data") as string);
   const centroCusto   = formData.get("centroCusto") as string;
   const motivo        = formData.get("motivo") as string;
@@ -43,7 +47,7 @@ export async function editarDespesa(id: number, formData: FormData) {
   const vencStr       = formData.get("vencimento") as string;
   const vencimento    = vencStr ? new Date(vencStr) : null;
 
-  await prisma.despesa.update({
+  await db.despesa.update({
     where: { id },
     data: { data, centroCusto, motivo, numUnidades, valorUnitario, vencimento },
   });

@@ -9,19 +9,25 @@ export async function loginAction(
   _prev: { error?: string } | null,
   formData: FormData,
 ): Promise<{ error: string }> {
-  const login = (formData.get("login") as string).trim();
-  const senha = formData.get("senha") as string;
+  const email = (formData.get("email") as string).trim().toLowerCase();
+  const senha  = formData.get("senha") as string;
 
-  const usuario = await prisma.usuario.findUnique({ where: { login } });
+  const empresa = await prisma.empresa.findUnique({ where: { email } });
 
-  if (!usuario || !(await bcrypt.compare(senha, usuario.senha))) {
-    return { error: "Login ou senha incorretos." };
+  if (!empresa || !empresa.ativo) {
+    return { error: "E-mail ou senha incorretos." };
+  }
+
+  if (!(await bcrypt.compare(senha, empresa.senhaHash))) {
+    return { error: "E-mail ou senha incorretos." };
   }
 
   const session = await getSession();
-  session.userId    = usuario.id;
-  session.nome      = usuario.nome;
-  session.isLoggedIn = true;
+  session.isLoggedIn  = true;
+  session.empresaId   = empresa.id;
+  session.empresaNome = empresa.nome;
+  session.logoPath    = empresa.logoPath ?? undefined;
+  session.isAdmin     = empresa.isAdmin;
   await session.save();
 
   redirect("/");

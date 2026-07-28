@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Snowflake } from "lucide-react";
 import { formatDate } from "@/lib/format";
@@ -9,16 +9,17 @@ import { EstoqueSemenFiltros } from "./estoque-filtros";
 import { EmbriaoFiltros } from "./embrio-filtros";
 
 export default async function SemenPage() {
+  const db = await getDb();
   const [touros, clientes, estoque, embrioes, sessoes] = await Promise.all([
-    prisma.touro.findMany({ orderBy: { nome: "asc" } }),
-    prisma.cliente.findMany({ orderBy: { nome: "asc" } }),
-    prisma.estoqueSemen.findMany({
+    db.touro.findMany({ orderBy: { nome: "asc" } }),
+    db.cliente.findMany({ orderBy: { nome: "asc" } }),
+    db.estoqueSemen.findMany({
       include: {
         touro: { select: { id: true, nome: true, raca: true } },
       },
       orderBy: { criadoEm: "desc" },
     }),
-    prisma.embriaoCriopreservado.findMany({
+    db.embriaoCriopreservado.findMany({
       include: {
         sessao: {
           include: {
@@ -30,7 +31,7 @@ export default async function SemenPage() {
       },
       orderBy: { criadoEm: "desc" },
     }),
-    prisma.sessaoPive.findMany({
+    db.sessaoPive.findMany({
       include: {
         doadora: { select: { nome: true } },
         touro:   { select: { nome: true } },

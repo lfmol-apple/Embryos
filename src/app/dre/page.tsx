@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { formatBRL } from "@/lib/format";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -16,14 +16,14 @@ interface MesData {
   ticketMedio: number;
 }
 
-async function calcularMes(ano: number, mes: number): Promise<MesData> {
+async function calcularMes(db: Awaited<ReturnType<typeof getDb>>, ano: number, mes: number): Promise<MesData> {
   const inicio = startOfMonth(new Date(ano, mes - 1, 1));
   const fim = endOfMonth(inicio);
 
   const [fats, desps, sessoes] = await Promise.all([
-    prisma.faturamento.findMany({ where: { data: { gte: inicio, lte: fim } } }),
-    prisma.despesa.findMany({ where: { data: { gte: inicio, lte: fim } } }),
-    prisma.sessaoPive.findMany({ where: { dataOpu: { gte: inicio, lte: fim } } }),
+    db.faturamento.findMany({ where: { data: { gte: inicio, lte: fim } } }),
+    db.despesa.findMany({ where: { data: { gte: inicio, lte: fim } } }),
+    db.sessaoPive.findMany({ where: { dataOpu: { gte: inicio, lte: fim } } }),
   ]);
 
   const receita  = fats.reduce((s, f) => s + f.numUnidades * f.valorUnitario, 0);
@@ -54,6 +54,7 @@ interface SearchParams {
 }
 
 export default async function DrePage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const db = await getDb();
   const params = await searchParams;
   const numMeses = parseInt(params.meses ?? "6", 10);
   const periodoValido = [6, 12, 24].includes(numMeses) ? numMeses : 6;
@@ -63,7 +64,7 @@ export default async function DrePage({ searchParams }: { searchParams: Promise<
   const meses = await Promise.all(
     Array.from({ length: periodoValido }, (_, i) => {
       const d = subMonths(now, periodoValido - 1 - i);
-      return calcularMes(d.getFullYear(), d.getMonth() + 1);
+      return calcularMes(db, d.getFullYear(), d.getMonth() + 1);
     })
   );
 
@@ -87,7 +88,7 @@ export default async function DrePage({ searchParams }: { searchParams: Promise<
   const inicioPeriodo = iniciosPeriodo[0];
   const fimAtual = endOfMonth(now);
 
-  const todasDespesas = await prisma.despesa.findMany({
+  const todasDespesas = await db.despesa.findMany({
     where: { data: { gte: inicioPeriodo, lte: fimAtual } },
   });
 

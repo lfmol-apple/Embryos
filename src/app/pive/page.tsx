@@ -1,6 +1,5 @@
-import { prisma } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { formatPercent } from "@/lib/format";
-import { Card, CardContent } from "@/components/ui/card";
 import { PiveForm } from "./pive-form";
 import { FiltrosPive } from "./filtros-pive";
 import { PiveInterativo } from "./pive-interativo";
@@ -20,17 +19,18 @@ export default async function PivePage({
 }: {
   searchParams: Promise<SearchParams>;
 }) {
+  const db = await getDb();
   const params = await searchParams;
 
   const [todasSessoes, doadoras, touros, clientes, estoques] = await Promise.all([
-    prisma.sessaoPive.findMany({
+    db.sessaoPive.findMany({
       orderBy: { dataOpu: "desc" },
       include: { doadora: true, touro: true, cliente: true },
     }),
-    prisma.doadora.findMany({ orderBy: { nome: "asc" } }),
-    prisma.touro.findMany({ orderBy: { nome: "asc" } }),
-    prisma.cliente.findMany({ orderBy: { nome: "asc" } }),
-    prisma.estoqueSemen.findMany({
+    db.doadora.findMany({ orderBy: { nome: "asc" } }),
+    db.touro.findMany({ orderBy: { nome: "asc" } }),
+    db.cliente.findMany({ orderBy: { nome: "asc" } }),
+    db.estoqueSemen.findMany({
       where: { numPalhetas: { gt: 0 } },
       include: { cliente: { select: { nome: true } } },
       orderBy: [{ touroId: "asc" }, { criadoEm: "desc" }],

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { prisma } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { formatDate, formatPercent } from "@/lib/format";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -35,7 +35,8 @@ export default async function FechamentoPage({
   const inicio = new Date(dataStr + "T00:00:00Z");
   const fim    = new Date(dataStr + "T23:59:59Z");
 
-  const sessoes = await prisma.sessaoPive.findMany({
+  const db = await getDb();
+  const sessoes = await db.sessaoPive.findMany({
     where: { dataOpu: { gte: inicio, lte: fim }, clienteId },
     include: { doadora: true, touro: true, cliente: true },
     orderBy: { id: "asc" },

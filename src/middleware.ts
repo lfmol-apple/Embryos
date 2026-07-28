@@ -6,9 +6,12 @@ import { sessionOptions } from "@/lib/session";
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Libera: login, arquivos estáticos, imagens públicas e API de PDF (verificada separadamente)
+  // Libera: login, registro, uploads, arquivos estáticos e imagens públicas
   if (
     pathname.startsWith("/login") ||
+    pathname.startsWith("/registro") ||
+    pathname.startsWith("/uploads") ||
+    pathname.startsWith("/api/upload-logo") ||
     pathname.startsWith("/_next") ||
     pathname.match(/\.(jpg|png|svg|ico|webp)$/)
   ) {

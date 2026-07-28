@@ -1,25 +1,26 @@
-import { prisma } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { formatDate } from "@/lib/format";
 import { CadastroForms } from "./cadastro-forms";
 import { FiltroCadastro } from "./filtro-cadastro";
 
 export default async function CadastrosPage() {
+  const db = await getDb();
   const [clientes, doadoras, touros] = await Promise.all([
-    prisma.cliente.findMany({
+    db.cliente.findMany({
       orderBy: { nome: "asc" },
       include: {
         sessoesPive:  { select: { embProduzidos: true } },
         faturamentos: { select: { numUnidades: true, valorUnitario: true } },
       },
     }),
-    prisma.doadora.findMany({
+    db.doadora.findMany({
       orderBy: { nome: "asc" },
       include: {
         cliente:    { select: { nome: true } },
         sessoesPive: { select: { embProduzidos: true, dataOpu: true } },
       },
     }),
-    prisma.touro.findMany({
+    db.touro.findMany({
       orderBy: { nome: "asc" },
       include: {
         sessoesPive: { select: { embProduzidos: true, te: true, vt: true, dt: true } },

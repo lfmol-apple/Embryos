@@ -1,12 +1,13 @@
-import { prisma } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { subMonths, startOfMonth } from "date-fns";
 import { DashboardInterativo } from "./dashboard-interativo";
 
 export default async function Dashboard() {
+  const db = await getDb();
   const inicio12m = startOfMonth(subMonths(new Date(), 11));
 
   const [sessoes, faturamentos, despesas, clientes] = await Promise.all([
-    prisma.sessaoPive.findMany({
+    db.sessaoPive.findMany({
       where: { dataOpu: { gte: inicio12m } },
       include: {
         doadora: { select: { id: true, raca: true } },
@@ -14,9 +15,9 @@ export default async function Dashboard() {
       },
       orderBy: { dataOpu: "asc" },
     }),
-    prisma.faturamento.findMany({ where: { data: { gte: inicio12m } }, orderBy: { data: "asc" } }),
-    prisma.despesa.findMany({ where: { data: { gte: inicio12m } }, orderBy: { data: "asc" } }),
-    prisma.cliente.findMany({ orderBy: { nome: "asc" } }),
+    db.faturamento.findMany({ where: { data: { gte: inicio12m } }, orderBy: { data: "asc" } }),
+    db.despesa.findMany({ where: { data: { gte: inicio12m } }, orderBy: { data: "asc" } }),
+    db.cliente.findMany({ orderBy: { nome: "asc" } }),
   ]);
 
   const mesesSet = new Set<string>();

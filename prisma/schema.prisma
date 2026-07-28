@@ -9,8 +9,33 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+model Empresa {
+  id           Int      @id @default(autoincrement())
+  nome         String
+  razaoSocial  String?
+  cnpj         String?
+  cpf          String?
+  email        String   @unique
+  telefone     String?
+  cep          String?
+  logradouro   String?
+  numero       String?
+  complemento  String?
+  bairro       String?
+  cidade       String?
+  uf           String?
+  logoPath     String?
+  senhaHash    String
+  ativo        Boolean  @default(true)
+  plano        String   @default("STANDARD")
+  isAdmin      Boolean  @default(false)
+  criadoEm    DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+}
+
 model Cliente {
   id          Int      @id @default(autoincrement())
+  empresaId   Int      @default(1)
   nome        String
   fazenda     String?
   razaoSocial String?
@@ -27,6 +52,7 @@ model Cliente {
 
 model Doadora {
   id        Int  @id @default(autoincrement())
+  empresaId Int  @default(1)
   rgd       String @unique
   nome      String
   raca      String
@@ -38,6 +64,7 @@ model Doadora {
 
 model Touro {
   id        Int    @id @default(autoincrement())
+  empresaId Int    @default(1)
   rgd       String @unique
   nome      String
   raca      String
@@ -51,6 +78,7 @@ model Touro {
 
 model SessaoPive {
   id               Int      @id @default(autoincrement())
+  empresaId        Int      @default(1)
   dataOpu          DateTime
   doadoraId        Int
   touroId          Int
@@ -79,6 +107,7 @@ model SessaoPive {
 
 model EstoqueSemen {
   id          Int      @id @default(autoincrement())
+  empresaId   Int      @default(1)
   touroId     Int
   clienteId   Int?
   tipoSemen   String   // CONVENCIONAL | SEXADO
@@ -97,6 +126,7 @@ model EstoqueSemen {
 
 model EmbriaoCriopreservado {
   id          Int        @id @default(autoincrement())
+  empresaId   Int        @default(1)
   sessaoId    Int
   palheta     String
   numEmbrioes Int        @default(1)
@@ -112,6 +142,7 @@ model EmbriaoCriopreservado {
 
 model Faturamento {
   id           Int      @id @default(autoincrement())
+  empresaId    Int      @default(1)
   data         DateTime
   fazenda      String
   clienteId    Int
@@ -137,6 +168,7 @@ model Usuario {
 
 model Despesa {
   id            Int      @id @default(autoincrement())
+  empresaId     Int      @default(1)
   data          DateTime
   centroCusto   String   // RH | MEIOS | DESCARTAVEIS | ALUGUEL | GASES | OUTROS
   motivo        String

@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { createElement, type ReactElement } from "react";
 import type { DocumentProps } from "@react-pdf/renderer";
-import { prisma } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { FichaPDF } from "@/app/pive/fechamento/ficha-pdf";
 import { formatDate } from "@/lib/format";
 import fs from "fs";
@@ -22,7 +22,8 @@ export async function GET(request: NextRequest) {
   const inicio    = new Date(dataStr + "T00:00:00Z");
   const fim       = new Date(dataStr + "T23:59:59Z");
 
-  const sessoes = await prisma.sessaoPive.findMany({
+  const db = await getDb();
+  const sessoes = await db.sessaoPive.findMany({
     where: { dataOpu: { gte: inicio, lte: fim }, clienteId },
     include: { doadora: true, touro: true, cliente: true },
     orderBy: { id: "asc" },

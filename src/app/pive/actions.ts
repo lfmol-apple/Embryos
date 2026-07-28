@@ -1,6 +1,6 @@
 "use server";
 
-import { prisma } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { revalidatePath } from "next/cache";
 
 export async function criarSessaoPive(formData: FormData) {
@@ -24,28 +24,30 @@ export async function criarSessaoPive(formData: FormData) {
   const labCampo        = (formData.get("labCampo")   as string | null) || null;
   const dataTeCongVt    = dataTeCongVtStr ? new Date(dataTeCongVtStr) : null;
 
+  const db = await getDb();
+
   // Baixa automática no estoque de sêmen — lê partida antes de criar sessão
   const estoqueSemenId = parseInt(formData.get("estoqueSemenId") as string) || 0;
   const dosesUsadas    = parseFloat(formData.get("dosesUsadas") as string) || 0;
   let partidaDaSessao: string | null = null;
   if (estoqueSemenId > 0) {
-    const estoqueInfo = await prisma.estoqueSemen.findUnique({ where: { id: estoqueSemenId }, select: { partida: true } });
+    const estoqueInfo = await db.estoqueSemen.findUnique({ where: { id: estoqueSemenId }, select: { partida: true } });
     partidaDaSessao = estoqueInfo?.partida ?? null;
   }
 
-  await prisma.sessaoPive.create({
+  await db.sessaoPive.create({
     data: { dataOpu, doadoraId, touroId, clienteId, oocitosTotal, oocitosviaveis, oocitosCiv, clivados, previa, embProduzidos, embEnviadosCampo, te, vt, dt, dataTeCongVt, tecnicoOpu, labCampo, partida: partidaDaSessao },
   });
 
   if (estoqueSemenId > 0 && dosesUsadas > 0) {
-    const estoqueAtual = await prisma.estoqueSemen.findUnique({
+    const estoqueAtual = await db.estoqueSemen.findUnique({
       where: { id: estoqueSemenId },
       select: { numPalhetas: true },
     });
     if (estoqueAtual) {
       // Arredonda para 4 casas decimais para evitar erros de ponto flutuante
       const novoSaldo = parseFloat(Math.max(0, estoqueAtual.numPalhetas - dosesUsadas).toFixed(4));
-      await prisma.estoqueSemen.update({
+      await db.estoqueSemen.update({
         where: { id: estoqueSemenId },
         data:  { numPalhetas: novoSaldo },
       });
@@ -63,21 +65,21 @@ export async function criarSessaoPive(formData: FormData) {
     const precoVT    = parseFloat(formData.get("precoVT") as string) || 0;
     const precoDT    = parseFloat(formData.get("precoDT") as string) || 0;
 
-    const cliente = await prisma.cliente.findUnique({ where: { id: clienteId } });
+    const cliente = await db.cliente.findUnique({ where: { id: clienteId } });
     const fazenda = cliente?.fazenda ?? cliente?.nome ?? "";
 
     if (te > 0 && precoTE > 0) {
-      await prisma.faturamento.create({
+      await db.faturamento.create({
         data: { data: dataOpu, fazenda, clienteId, produto: "FRESCO", numUnidades: te, valorUnitario: precoTE, vencimento, status: "A_VENCER" },
       });
     }
     if (vt > 0 && precoVT > 0) {
-      await prisma.faturamento.create({
+      await db.faturamento.create({
         data: { data: dataOpu, fazenda, clienteId, produto: "VT", numUnidades: vt, valorUnitario: precoVT, vencimento, status: "A_VENCER" },
       });
     }
     if (dt > 0 && precoDT > 0) {
-      await prisma.faturamento.create({
+      await db.faturamento.create({
         data: { data: dataOpu, fazenda, clienteId, produto: "DT", numUnidades: dt, valorUnitario: precoDT, vencimento, status: "A_VENCER" },
       });
     }
@@ -90,7 +92,8 @@ export async function criarSessaoPive(formData: FormData) {
 }
 
 export async function excluirSessaoPive(id: number) {
-  await prisma.sessaoPive.delete({ where: { id } });
+  const db = await getDb();
+  await db.sessaoPive.delete({ where: { id } });
   revalidatePath("/pive");
   revalidatePath("/");
 }
@@ -111,15 +114,17 @@ export async function editarSessao(id: number, formData: FormData) {
   const vt               = parseInt(formData.get("vt") as string);
   const dt               = parseInt(formData.get("dt") as string);
 
+  const db = await getDb();
+
   // Lê partida do estoque selecionado (sem alterar saldo — apenas vincula a partida)
   const estoqueSemenId = parseInt(formData.get("estoqueSemenId") as string) || 0;
   let partida: string | null = null;
   if (estoqueSemenId > 0) {
-    const estoqueInfo = await prisma.estoqueSemen.findUnique({ where: { id: estoqueSemenId }, select: { partida: true } });
+    const estoqueInfo = await db.estoqueSemen.findUnique({ where: { id: estoqueSemenId }, select: { partida: true } });
     partida = estoqueInfo?.partida ?? null;
   }
 
-  await prisma.sessaoPive.update({
+  await db.sessaoPive.update({
     where: { id },
     data: { dataOpu, doadoraId, touroId, clienteId, oocitosTotal, oocitosviaveis, oocitosCiv, clivados, previa, embProduzidos, embEnviadosCampo, te, vt, dt, partida },
   });

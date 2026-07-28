@@ -40,6 +40,9 @@ prisma/*.db.bak
 prisma/*.db.bak*
 prisma/*.db.backup*
 
+# uploads de logos de empresas (não versionar)
+/public/uploads/
+
 # vercel
 .vercel
 

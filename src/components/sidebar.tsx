@@ -19,17 +19,23 @@ import { BtnLogout } from "@/components/btn-logout";
 import { cn } from "@/lib/utils";
 
 const links = [
-  { href: "/",            label: "Dashboard",   icon: LayoutDashboard },
-  { href: "/pive",        label: "PIVE",         icon: FlaskConical },
-  { href: "/semen",       label: "Sêmen / Criob.", icon: Snowflake },
-  { href: "/relatorios",  label: "Relatórios",   icon: LineChart },
-  { href: "/faturamento", label: "Faturamento", icon: ReceiptText },
-  { href: "/despesas",    label: "Despesas",    icon: TrendingDown },
-  { href: "/dre",         label: "DRE",         icon: BarChart3 },
-  { href: "/cadastros",   label: "Cadastros",   icon: BookUser },
+  { href: "/",                label: "Dashboard",      icon: LayoutDashboard },
+  { href: "/pive",            label: "PIVE",           icon: FlaskConical },
+  { href: "/semen",           label: "Sêmen / Criob.", icon: Snowflake },
+  { href: "/relatorios",      label: "Relatórios",     icon: LineChart },
+  { href: "/faturamento",     label: "Faturamento",    icon: ReceiptText },
+  { href: "/despesas",        label: "Despesas",       icon: TrendingDown },
+  { href: "/dre",             label: "DRE",            icon: BarChart3 },
+  { href: "/cadastros",       label: "Cadastros",      icon: BookUser },
 ];
 
-export function Sidebar() {
+interface SidebarProps {
+  logoPath?:    string;
+  empresaNome?: string;
+  isAdmin?:     boolean;
+}
+
+export function Sidebar({ logoPath, empresaNome, isAdmin }: SidebarProps = {}) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -68,9 +74,13 @@ export function Sidebar() {
 
   const inner = (
     <>
-      {/* Logo */}
+      {/* Logo da empresa */}
       <div className="px-4 mb-2">
-        <img src="/logo-progene.png" alt="Progene" className="w-full rounded-lg ring-1 ring-white/15" />
+        <img
+          src={logoPath ?? "/logo-progene.png"}
+          alt={empresaNome ?? "Sistema"}
+          className="w-full rounded-lg ring-1 ring-white/15"
+        />
       </div>
 
       {/* Banner */}
@@ -85,7 +95,12 @@ export function Sidebar() {
       {nav}
 
       <div className="px-5 mt-4 pt-4 flex flex-col gap-2" style={{ borderTop: "1px solid rgba(255,255,255,0.07)" }}>
-        <p className="text-xs text-slate-500">Sistema de Gestão v1.0</p>
+        <p className="text-xs text-slate-500 truncate">{empresaNome ?? "Sistema de Gestão"}</p>
+        {isAdmin && (
+          <Link href="/admin/empresas" className="text-xs text-violet-400 hover:text-violet-300 transition-colors">
+            ⚙ Gerenciar empresas
+          </Link>
+        )}
         <BtnLogout />
       </div>
     </>

@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { formatBRL, formatDate, formatPercent } from "@/lib/format";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -28,12 +28,14 @@ export default async function RelatoriosPage({
   const clienteFilter = params.clienteFilter ?? "";
   const partida       = params.partida       ?? "";
 
+  const db = await getDb();
+
   const [doadoras, touros, clientes, estoquePartidasRaw, sessaoPartidasRaw] = await Promise.all([
-    prisma.doadora.findMany({ orderBy: { nome: "asc" } }),
-    prisma.touro.findMany({   orderBy: { nome: "asc" } }),
-    prisma.cliente.findMany({ orderBy: { nome: "asc" } }),
-    prisma.estoqueSemen.findMany({ where: { partida: { not: null } }, select: { touroId: true, partida: true } }),
-    prisma.sessaoPive.findMany({ where: { partida: { not: null } }, select: { touroId: true, partida: true }, distinct: ["touroId", "partida"] }),
+    db.doadora.findMany({ orderBy: { nome: "asc" } }),
+    db.touro.findMany({   orderBy: { nome: "asc" } }),
+    db.cliente.findMany({ orderBy: { nome: "asc" } }),
+    db.estoqueSemen.findMany({ where: { partida: { not: null } }, select: { touroId: true, partida: true } }),
+    db.sessaoPive.findMany({ where: { partida: { not: null } }, select: { touroId: true, partida: true }, distinct: ["touroId", "partida"] }),
   ]);
 
   // Mapa touroId → partidas únicas ordenadas (une estoque + sessões reais)
@@ -47,13 +49,13 @@ export default async function RelatoriosPage({
 
   // Distinct values for técnico OPU and lab campo filters
   const [tecnicosRaw, labsRaw] = await Promise.all([
-    prisma.sessaoPive.findMany({ select: { tecnicoOpu: true }, distinct: ["tecnicoOpu"], where: { tecnicoOpu: { not: null } } }),
-    prisma.sessaoPive.findMany({ select: { labCampo:   true }, distinct: ["labCampo"],   where: { labCampo:   { not: null } } }),
+    db.sessaoPive.findMany({ select: { tecnicoOpu: true }, distinct: ["tecnicoOpu"], where: { tecnicoOpu: { not: null } } }),
+    db.sessaoPive.findMany({ select: { labCampo:   true }, distinct: ["labCampo"],   where: { labCampo:   { not: null } } }),
   ]);
   const tecnicos = tecnicosRaw.map((r) => r.tecnicoOpu as string).filter(Boolean).sort();
   const labs     = labsRaw.map((r) => r.labCampo as string).filter(Boolean).sort();
 
-  type SessaoIncluded = Awaited<ReturnType<typeof prisma.sessaoPive.findMany>>[number] & {
+  type SessaoIncluded = Awaited<ReturnType<typeof db.sessaoPive.findMany>>[number] & {
     doadora: { nome: string; raca: string; rgd: string };
     touro:   { nome: string; raca: string; rgd: string };
     cliente: { nome: string; fazenda: string | null };
@@ -86,7 +88,7 @@ export default async function RelatoriosPage({
 
     const clienteFilterId = clienteFilter ? parseInt(clienteFilter) : 0;
 
-    sessoes = await prisma.sessaoPive.findMany({
+    sessoes = await db.sessaoPive.findMany({
       where: {
         ...(tipo === "doadora"    ? { doadoraId:  id }          : {}),
         ...(tipo === "touro"      ? { touroId:    id }          : {}),
@@ -113,7 +115,7 @@ export default async function RelatoriosPage({
       ? " · " + [dataInicio, dataFim].filter(Boolean).join(" – ")
       : "";
     titulo = (TIPO_TITLES[tipo] ?? tipo) + dtSuffix;
-    sessoes = await prisma.sessaoPive.findMany({
+    sessoes = await db.sessaoPive.findMany({
       where: { ...(dateFilter ? { dataOpu: dateFilter } : {}) },
       include: { doadora: true, touro: true, cliente: true },
       orderBy: { dataOpu: "asc" },
@@ -123,7 +125,7 @@ export default async function RelatoriosPage({
   // Total faturado no período (apenas para cliente)
   let faturadoPeriodo: number | null = null;
   if (tipo === "cliente" && entidadeId) {
-    const fatRows = await prisma.faturamento.findMany({
+    const fatRows = await db.faturamento.findMany({
       where: {
         clienteId: parseInt(entidadeId),
         ...(dateFilter ? { data: dateFilter } : {}),
@@ -134,7 +136,7 @@ export default async function RelatoriosPage({
   }
 
   // Média do lab
-  const todasSessoes = await prisma.sessaoPive.findMany();
+  const todasSessoes = await db.sessaoPive.findMany();
   const mediaLabTaxa = todasSessoes.length > 0
     ? (() => {
         const totalProd = todasSessoes.reduce((s, x) => s + x.embProduzidos, 0);

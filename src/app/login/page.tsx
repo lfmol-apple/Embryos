@@ -41,15 +41,15 @@ export default function LoginPage() {
             <div>
               <Label className="text-slate-300 text-sm mb-1.5 block">
                 <User size={12} className="inline mr-1" />
-                Login
+                E-mail
               </Label>
               <Input
-                name="login"
-                type="text"
-                autoComplete="username"
+                name="email"
+                type="email"
+                autoComplete="email"
                 required
                 className="bg-white/10 border-white/20 text-white placeholder:text-slate-500 focus:border-green-400"
-                placeholder="seu login"
+                placeholder="seu@email.com"
               />
             </div>
 

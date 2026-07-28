@@ -298,7 +298,7 @@ export function FiltrosRelatorio({
               </div>
             ))
           ) : (
-            <div className="px-3 py-2.5 text-sm text-slate-400">Nenhum resultado para "{busca}"</div>
+            <div className="px-3 py-2.5 text-sm text-slate-400">Nenhum resultado para &quot;{busca}&quot;</div>
           )}
         </div>,
         document.body

@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { formatBRL } from "@/lib/format";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,6 +19,7 @@ type SearchParams = Promise<{
 }>;
 
 export default async function FaturamentoPage({ searchParams }: { searchParams: SearchParams }) {
+  const db = await getDb();
   const params = await searchParams;
 
   const hoje      = new Date();
@@ -64,9 +65,9 @@ export default async function FaturamentoPage({ searchParams }: { searchParams: 
   }
 
   const [faturamentos, clientes, todosParaKpi] = await Promise.all([
-    prisma.faturamento.findMany({ where, orderBy: { data: "desc" }, include: { cliente: true } }),
-    prisma.cliente.findMany({ orderBy: { nome: "asc" } }),
-    prisma.faturamento.findMany({ orderBy: { data: "desc" }, include: { cliente: true } }),
+    db.faturamento.findMany({ where, orderBy: { data: "desc" }, include: { cliente: true } }),
+    db.cliente.findMany({ orderBy: { nome: "asc" } }),
+    db.faturamento.findMany({ orderBy: { data: "desc" }, include: { cliente: true } }),
   ]);
 
   const total    = todosParaKpi.reduce((s, f) => s + f.numUnidades * f.valorUnitario, 0);
