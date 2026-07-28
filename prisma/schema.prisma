@@ -1,0 +1,149 @@
+generator client {
+  provider      = "prisma-client-js"
+  output        = "../src/generated/prisma"
+  binaryTargets = ["native", "windows"]
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Cliente {
+  id          Int      @id @default(autoincrement())
+  nome        String
+  fazenda     String?
+  razaoSocial String?
+  endereco    String?
+  telefone    String?
+  criadoEm    DateTime @default(now())
+
+  sessoesPive  SessaoPive[]
+  faturamentos Faturamento[]
+  estoqueSemen EstoqueSemen[]
+  doadoras     Doadora[]
+  touros       Touro[]
+}
+
+model Doadora {
+  id        Int  @id @default(autoincrement())
+  rgd       String @unique
+  nome      String
+  raca      String
+  clienteId Int?
+
+  cliente     Cliente?     @relation(fields: [clienteId], references: [id])
+  sessoesPive SessaoPive[]
+}
+
+model Touro {
+  id        Int    @id @default(autoincrement())
+  rgd       String @unique
+  nome      String
+  raca      String
+  tipoSemen String @default("CONVENCIONAL") // CONVENCIONAL | SEXADO
+  clienteId Int?
+
+  cliente      Cliente?       @relation(fields: [clienteId], references: [id])
+  sessoesPive  SessaoPive[]
+  estoqueSemen EstoqueSemen[]
+}
+
+model SessaoPive {
+  id               Int      @id @default(autoincrement())
+  dataOpu          DateTime
+  doadoraId        Int
+  touroId          Int
+  clienteId        Int
+  oocitosTotal     Int      @default(0)
+  oocitosviaveis   Int
+  oocitosCiv       Int
+  clivados         Int      @default(0)
+  previa           Int      @default(0)
+  embProduzidos    Int
+  embEnviadosCampo Int
+  te               Int
+  vt               Int
+  dt               Int
+  dataTeCongVt     DateTime?
+  tecnicoOpu       String?
+  labCampo         String?
+  partida          String?
+  criadoEm         DateTime @default(now())
+
+  doadora              Doadora               @relation(fields: [doadoraId], references: [id])
+  touro                Touro                 @relation(fields: [touroId], references: [id])
+  cliente              Cliente               @relation(fields: [clienteId], references: [id])
+  embrioesVitrificados EmbriaoCriopreservado[]
+}
+
+model EstoqueSemen {
+  id          Int      @id @default(autoincrement())
+  touroId     Int
+  clienteId   Int?
+  tipoSemen   String   // CONVENCIONAL | SEXADO
+  partida     String?
+  tipoPartida String?  // NACIONAL | INTERNACIONAL
+  numPalhetas Float
+  botijao     String
+  caneco      String
+  rack        String
+  observacoes String?
+  criadoEm    DateTime @default(now())
+
+  touro   Touro    @relation(fields: [touroId], references: [id])
+  cliente Cliente? @relation(fields: [clienteId], references: [id])
+}
+
+model EmbriaoCriopreservado {
+  id          Int        @id @default(autoincrement())
+  sessaoId    Int
+  palheta     String
+  numEmbrioes Int        @default(1)
+  tipo        String     @default("VT")
+  botijao     String
+  caneco      String
+  rack        String
+  observacoes String?
+  criadoEm    DateTime   @default(now())
+
+  sessao SessaoPive @relation(fields: [sessaoId], references: [id])
+}
+
+model Faturamento {
+  id           Int      @id @default(autoincrement())
+  data         DateTime
+  fazenda      String
+  clienteId    Int
+  produto      String   // FRESCO | VT | DT
+  numUnidades  Int
+  valorUnitario Float
+  vencimento   DateTime
+  status        String    @default("A_VENCER") // A_VENCER | VENCIDO | PAGO
+  dataPagamento DateTime?
+  grupoId       String?
+  criadoEm      DateTime  @default(now())
+
+  cliente Cliente @relation(fields: [clienteId], references: [id])
+}
+
+model Usuario {
+  id        Int      @id @default(autoincrement())
+  nome      String
+  login     String   @unique
+  senha     String
+  criadoEm DateTime @default(now())
+}
+
+model Despesa {
+  id            Int      @id @default(autoincrement())
+  data          DateTime
+  centroCusto   String   // RH | MEIOS | DESCARTAVEIS | ALUGUEL | GASES | OUTROS
+  motivo        String
+  numUnidades   Int
+  valorUnitario Float
+  vencimento    DateTime?
+  status        String   @default("A_PAGAR") // A_PAGAR | VENCIDO | PAGO
+  dataPagamento DateTime?
+  criadoEm      DateTime @default(now())
+}
