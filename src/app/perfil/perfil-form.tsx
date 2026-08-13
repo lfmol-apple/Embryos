@@ -1,11 +1,11 @@
 "use client";
 
-import { useActionState, useState, useRef } from "react";
+import { useActionState, useState } from "react";
 import { atualizarPerfil } from "./actions";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Building2, Upload, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
+import { CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 
 interface EmpresaData {
   nome: string;
@@ -21,7 +21,6 @@ interface EmpresaData {
   bairro: string | null;
   cidade: string | null;
   uf: string | null;
-  logoPath: string | null;
 }
 
 export function PerfilForm({ empresa }: { empresa: EmpresaData }) {
@@ -33,8 +32,6 @@ export function PerfilForm({ empresa }: { empresa: EmpresaData }) {
   const [cidade,     setCidade]     = useState(empresa.cidade     ?? "");
   const [uf,         setUf]         = useState(empresa.uf         ?? "");
   const [buscando,   setBuscando]   = useState(false);
-  const [logoPreview, setLogoPreview] = useState<string | null>(empresa.logoPath ?? null);
-  const logoRef = useRef<HTMLInputElement>(null);
 
   async function buscarCep(valor: string) {
     const limpo = valor.replace(/\D/g, "");
@@ -56,13 +53,6 @@ export function PerfilForm({ empresa }: { empresa: EmpresaData }) {
     }
   }
 
-  function onLogoChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const url = URL.createObjectURL(file);
-    setLogoPreview(url);
-  }
-
   const field = "flex flex-col gap-1.5";
   const row   = "grid grid-cols-1 md:grid-cols-2 gap-4";
 
@@ -79,35 +69,6 @@ export function PerfilForm({ empresa }: { empresa: EmpresaData }) {
           <AlertCircle size={16} /> {state.error}
         </div>
       )}
-
-      {/* Logo */}
-      <div className="flex items-center gap-6">
-        <div className="w-32 h-20 rounded-lg border bg-slate-50 flex items-center justify-center overflow-hidden shrink-0">
-          {logoPreview
-            ? <img src={logoPreview} alt="Logo" className="w-full h-full object-contain p-1" />
-            : <Building2 size={32} className="text-slate-300" />
-          }
-        </div>
-        <div className="flex flex-col gap-1">
-          <p className="text-sm font-medium text-slate-700">Logo da empresa</p>
-          <p className="text-xs text-slate-500">PNG ou JPG, recomendado 400×200 px</p>
-          <button
-            type="button"
-            onClick={() => logoRef.current?.click()}
-            className="mt-1 inline-flex items-center gap-1.5 text-xs text-blue-600 hover:text-blue-700"
-          >
-            <Upload size={13} /> Trocar logo
-          </button>
-          <input
-            ref={logoRef}
-            type="file"
-            name="logo"
-            accept="image/png,image/jpeg,image/webp"
-            className="hidden"
-            onChange={onLogoChange}
-          />
-        </div>
-      </div>
 
       {/* Dados básicos */}
       <div className="rounded-xl border bg-white p-5 space-y-4">

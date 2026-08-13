@@ -20,7 +20,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className={`${geist.className} antialiased bg-slate-50`} suppressHydrationWarning>
         <div className="flex min-h-screen">
           <Sidebar
-            logoPath={session.logoPath}
             empresaNome={session.empresaNome}
             isAdmin={session.isAdmin}
             isEmpresaAdmin={session.isEmpresaAdmin}

@@ -32,14 +32,13 @@ const links = [
 ];
 
 interface SidebarProps {
-  logoPath?:       string;
   empresaNome?:    string;
   isAdmin?:        boolean;
   isEmpresaAdmin?: boolean;
   usuarioNome?:    string;
 }
 
-export function Sidebar({ logoPath, empresaNome, isAdmin, isEmpresaAdmin, usuarioNome }: SidebarProps = {}) {
+export function Sidebar({ empresaNome, isAdmin, isEmpresaAdmin, usuarioNome }: SidebarProps = {}) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -92,20 +91,12 @@ export function Sidebar({ logoPath, empresaNome, isAdmin, isEmpresaAdmin, usuari
         <BtnLogout />
       </div>
 
-      {/* Logo ou nome da empresa logada */}
-      <div className="mx-3 mb-5 rounded-lg overflow-hidden min-h-14 flex items-center justify-center"
+      {/* Nome da empresa logada */}
+      <div className="mx-3 mb-5 rounded-lg min-h-14 flex items-center justify-center"
         style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.10)" }}>
-        {logoPath ? (
-          <img
-            src={logoPath}
-            alt={empresaNome ?? "Empresa"}
-            className="max-h-14 max-w-full object-contain p-2 rounded"
-          />
-        ) : (
-          <p className="text-sm font-semibold text-white text-center px-3 py-2 leading-tight">
-            {empresaNome ?? "Empresa"}
-          </p>
-        )}
+        <p className="text-sm font-semibold text-white text-center px-3 py-2 leading-tight">
+          {empresaNome ?? "Empresa"}
+        </p>
       </div>
 
       {nav}
