@@ -78,25 +78,34 @@ export function Sidebar({ logoPath, empresaNome, isAdmin, isEmpresaAdmin, usuari
 
   const inner = (
     <>
-      {/* Logo da empresa + botão sair */}
+      {/* Logo do sistema EmbryOS — sempre */}
       <div className="px-4 mb-2">
         <img
-          src={logoPath ?? "/logo-progene.png"}
-          alt={empresaNome ?? "Sistema"}
-          className="w-full rounded-lg ring-1 ring-white/15"
+          src="/logo-embryos.png"
+          alt="EmbryOS"
+          className="w-full rounded-lg"
         />
-        <div className="mt-2">
-          <BtnLogout />
-        </div>
       </div>
 
-      {/* Banner */}
-      <div className="mx-3 mb-6 mt-3 rounded-lg overflow-hidden h-24 relative">
-        <img src="/hero-pive.jpg" alt="Fazenda" className="w-full h-full object-cover opacity-60" />
-        <div className="absolute inset-0 flex items-end p-2"
-          style={{ background: "linear-gradient(to top, rgba(10,31,10,0.9) 0%, transparent 60%)" }}>
-          <p className="text-xs text-green-300 font-medium">Produção In Vitro</p>
-        </div>
+      {/* Botão sair */}
+      <div className="px-4 mb-3">
+        <BtnLogout />
+      </div>
+
+      {/* Logo ou nome da empresa logada */}
+      <div className="mx-3 mb-5 rounded-lg overflow-hidden min-h-14 flex items-center justify-center"
+        style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.10)" }}>
+        {logoPath ? (
+          <img
+            src={logoPath}
+            alt={empresaNome ?? "Empresa"}
+            className="max-h-14 max-w-full object-contain p-2 rounded"
+          />
+        ) : (
+          <p className="text-sm font-semibold text-white text-center px-3 py-2 leading-tight">
+            {empresaNome ?? "Empresa"}
+          </p>
+        )}
       </div>
 
       {nav}

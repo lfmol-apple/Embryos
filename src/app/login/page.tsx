@@ -19,13 +19,15 @@ export default function LoginPage() {
     >
       {/* Card de login */}
       <div className="w-full max-w-sm">
-        {/* Logo */}
-        <div className="flex flex-col items-center mb-8">
-          <img
-            src="/logo-progene.png"
-            alt="Progene Reprodução Bovina"
-            className="h-16 w-auto rounded-2xl ring-1 ring-white/15 mb-2"
-          />
+        {/* Logo destaque */}
+        <div className="flex flex-col items-center mb-6">
+          <div className="bg-white rounded-2xl shadow-xl px-6 py-4 w-full">
+            <img
+              src="/logo-embryos.png"
+              alt="EmbryOS — O Sistema Operacional da FIV Bovina"
+              className="w-full h-auto"
+            />
+          </div>
         </div>
 
         {/* Form */}
