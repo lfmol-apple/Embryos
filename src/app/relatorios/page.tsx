@@ -17,16 +17,20 @@ export default async function RelatoriosPage({
     modo?: string;
     clienteFilter?: string;
     partida?: string;
+    filtroDoadora?: string;
+    filtroTouro?: string;
   }>;
 }) {
   const params = await searchParams;
-  const tipo          = params.tipo          ?? "";
-  const entidadeId    = params.entidadeId    ?? "";
-  const dataInicio    = params.dataInicio    ?? "";
-  const dataFim       = params.dataFim       ?? "";
-  const modo          = params.modo          ?? "";
-  const clienteFilter = params.clienteFilter ?? "";
-  const partida       = params.partida       ?? "";
+  const tipo           = params.tipo          ?? "";
+  const entidadeId     = params.entidadeId    ?? "";
+  const dataInicio     = params.dataInicio    ?? "";
+  const dataFim        = params.dataFim       ?? "";
+  const modo           = params.modo          ?? "";
+  const clienteFilter  = params.clienteFilter ?? "";
+  const partida        = params.partida       ?? "";
+  const filtroDoadora  = params.filtroDoadora ?? "";
+  const filtroTouro    = params.filtroTouro   ?? "";
 
   const db = await getDb();
 
@@ -38,7 +42,6 @@ export default async function RelatoriosPage({
     db.sessaoPive.findMany({ where: { partida: { not: null } }, select: { touroId: true, partida: true }, distinct: ["touroId", "partida"] }),
   ]);
 
-  // Mapa touroId → partidas únicas ordenadas (une estoque + sessões reais)
   const tourosPartidasMap = new Map<number, Set<string>>();
   for (const e of [...estoquePartidasRaw, ...sessaoPartidasRaw]) {
     if (!e.partida) continue;
@@ -47,7 +50,6 @@ export default async function RelatoriosPage({
   }
   const tourosPartidas = [...tourosPartidasMap.entries()].map(([touroId, ps]) => ({ touroId, partidas: [...ps].sort() }));
 
-  // Distinct values for técnico OPU and lab campo filters
   const [tecnicosRaw, labsRaw] = await Promise.all([
     db.sessaoPive.findMany({ select: { tecnicoOpu: true }, distinct: ["tecnicoOpu"], where: { tecnicoOpu: { not: null } } }),
     db.sessaoPive.findMany({ select: { labCampo:   true }, distinct: ["labCampo"],   where: { labCampo:   { not: null } } }),
@@ -71,14 +73,18 @@ export default async function RelatoriosPage({
 
   const dateFilter = (dataInicio || dataFim)
     ? {
-        ...(dataInicio ? { gte: new Date(dataInicio) }                : {}),
-        ...(dataFim    ? { lte: new Date(dataFim + "T23:59:59Z") }    : {}),
+        ...(dataInicio ? { gte: new Date(dataInicio) }             : {}),
+        ...(dataFim    ? { lte: new Date(dataFim + "T23:59:59Z") } : {}),
       }
     : undefined;
 
+  const clienteFilterId  = clienteFilter  ? parseInt(clienteFilter)  : 0;
+  const filtroDoadoraId  = filtroDoadora  ? parseInt(filtroDoadora)   : 0;
+  const filtroTouroId    = filtroTouro    ? parseInt(filtroTouro)     : 0;
+
   if (tipo && entidadeId) {
     const id = parseInt(entidadeId) || 0;
-    const clienteFilterNome = clienteFilter ? (clientes.find((x) => x.id === parseInt(clienteFilter))?.nome ?? "") : "";
+    const clienteFilterNome = clienteFilter ? (clientes.find((x) => x.id === clienteFilterId)?.nome ?? "") : "";
 
     if      (tipo === "doadora")    { const d = doadoras.find((x) => x.id === id); titulo = `Doadora: ${d?.rgd ? `${d.rgd} — ` : ""}${d?.nome ?? ""}${clienteFilterNome ? ` · ${clienteFilterNome}` : ""}`; }
     else if (tipo === "touro")      { const t = touros.find((x) => x.id === id); titulo = `Touro: ${t?.rgd ? `${t.rgd} — ` : ""}${t?.nome ?? ""}${partida ? ` · Partida ${partida}` : ""}${clienteFilterNome ? ` · ${clienteFilterNome}` : ""}`; }
@@ -86,25 +92,25 @@ export default async function RelatoriosPage({
     else if (tipo === "tecnicoopu") titulo = `Técnico OPU: ${entidadeId}`;
     else if (tipo === "labcampo")   titulo = `Lab. Campo: ${entidadeId}`;
 
-    const clienteFilterId = clienteFilter ? parseInt(clienteFilter) : 0;
-
     sessoes = await db.sessaoPive.findMany({
       where: {
-        ...(tipo === "doadora"    ? { doadoraId:  id }          : {}),
-        ...(tipo === "touro"      ? { touroId:    id }          : {}),
-        ...(tipo === "cliente"    ? { clienteId:  id }          : {}),
-        ...(tipo === "tecnicoopu" ? { tecnicoOpu: entidadeId }  : {}),
-        ...(tipo === "labcampo"   ? { labCampo:   entidadeId }  : {}),
-        ...(dateFilter            ? { dataOpu: dateFilter }     : {}),
+        ...(tipo === "doadora"    ? { doadoraId:  id }         : {}),
+        ...(tipo === "touro"      ? { touroId:    id }         : {}),
+        ...(tipo === "cliente"    ? { clienteId:  id }         : {}),
+        ...(tipo === "tecnicoopu" ? { tecnicoOpu: entidadeId } : {}),
+        ...(tipo === "labcampo"   ? { labCampo:   entidadeId } : {}),
+        ...(dateFilter            ? { dataOpu: dateFilter }    : {}),
         ...((tipo === "doadora" || tipo === "touro") && clienteFilterId > 0 ? { clienteId: clienteFilterId } : {}),
         ...(tipo === "touro" && partida ? { partida } : {}),
+        ...(tipo !== "touro"   && filtroTouroId   > 0 ? { touroId:   filtroTouroId }   : {}),
+        ...(tipo !== "doadora" && filtroDoadoraId > 0 ? { doadoraId: filtroDoadoraId } : {}),
       },
       include: { doadora: true, touro: true, cliente: true },
       orderBy:  { dataOpu: "asc" },
     }) as SessaoIncluded[];
   }
 
-  // Modo ranking: só tipo selecionado, sem entidade específica
+  // Modo ranking: tipo selecionado, sem entidade específica
   if (tipo && !entidadeId) {
     const TIPO_TITLES: Record<string, string> = {
       doadora: "Ranking de Doadoras", touro: "Ranking de Touros",
@@ -116,13 +122,40 @@ export default async function RelatoriosPage({
       : "";
     titulo = (TIPO_TITLES[tipo] ?? tipo) + dtSuffix;
     sessoes = await db.sessaoPive.findMany({
-      where: { ...(dateFilter ? { dataOpu: dateFilter } : {}) },
+      where: {
+        ...(dateFilter                              ? { dataOpu:   dateFilter }        : {}),
+        ...(clienteFilterId > 0 && tipo !== "cliente"  ? { clienteId:  clienteFilterId }  : {}),
+        ...(filtroTouroId   > 0 && tipo !== "touro"    ? { touroId:   filtroTouroId }    : {}),
+        ...(filtroDoadoraId > 0 && tipo !== "doadora"  ? { doadoraId: filtroDoadoraId }  : {}),
+      },
       include: { doadora: true, touro: true, cliente: true },
       orderBy: { dataOpu: "asc" },
     }) as SessaoIncluded[];
   }
 
-  // Total faturado no período (apenas para cliente)
+  // Modo filtro livre: sem tipo, mas com pelo menos um filtro ativo
+  const isFreeFiltroMode = !tipo && !!(clienteFilter || filtroDoadora || filtroTouro || dataInicio || dataFim);
+  if (isFreeFiltroMode) {
+    const parts: string[] = [];
+    if (clienteFilterId > 0) { const c = clientes.find(c => c.id === clienteFilterId); if (c) parts.push(c.nome); }
+    if (filtroDoadoraId > 0) { const d = doadoras.find(d => d.id === filtroDoadoraId); if (d) parts.push(d.rgd ? `${d.rgd} — ${d.nome}` : d.nome); }
+    if (filtroTouroId   > 0) { const t = touros.find(t => t.id === filtroTouroId);     if (t) parts.push(t.rgd   ? `${t.rgd} — ${t.nome}`   : t.nome); }
+    if (dataInicio || dataFim) parts.push([dataInicio && new Date(dataInicio).toLocaleDateString("pt-BR"), dataFim && new Date(dataFim).toLocaleDateString("pt-BR")].filter(Boolean).join(" – "));
+    titulo = parts.join(" · ") || "Sessões filtradas";
+
+    sessoes = await db.sessaoPive.findMany({
+      where: {
+        ...(clienteFilterId > 0 ? { clienteId:  clienteFilterId } : {}),
+        ...(filtroDoadoraId > 0 ? { doadoraId:  filtroDoadoraId } : {}),
+        ...(filtroTouroId   > 0 ? { touroId:    filtroTouroId }   : {}),
+        ...(dateFilter           ? { dataOpu:    dateFilter }      : {}),
+      },
+      include: { doadora: true, touro: true, cliente: true },
+      orderBy: { dataOpu: "asc" },
+    }) as SessaoIncluded[];
+  }
+
+  // Faturado no período (apenas para cliente)
   let faturadoPeriodo: number | null = null;
   if (tipo === "cliente" && entidadeId) {
     const fatRows = await db.faturamento.findMany({
@@ -160,7 +193,7 @@ export default async function RelatoriosPage({
   const acimaDaMedia = taxaMedia >= mediaLabTaxa;
   const isRankingMode = !!(tipo && !entidadeId);
 
-  // Computa ranking quando modo tipo-only
+  // Ranking
   type RankingItem = { id: string; label: string; sessoesCnt: number; doadoras: number; viaveis: number; prod: number; fat: number };
   const rankingRows: RankingItem[] = [];
   if (isRankingMode && sessoes.length > 0) {
@@ -219,19 +252,66 @@ export default async function RelatoriosPage({
   }
   const partidasResumo = Object.values(partidaMap);
 
-  // Clivagem por touro (para modos clivagem e prévia)
-  const touroMap: Record<string, { nome: string; viaveis: number; clivados: number; previa: number; prod: number }> = {};
-  if (isClivagem || isPrevia) {
-    for (const s of sessoes) {
-      const k = s.touro.nome;
-      if (!touroMap[k]) touroMap[k] = { nome: k, viaveis: 0, clivados: 0, previa: 0, prod: 0 };
-      touroMap[k].viaveis  += s.oocitosviaveis;
-      touroMap[k].clivados += s.clivados;
-      touroMap[k].previa   += s.previa;
-      touroMap[k].prod     += s.embProduzidos;
-    }
+  // Resumo por touro — sempre calculado para todos os modos
+  type TouroRow = { nome: string; viaveis: number; clivados: number; previa: number; prod: number; te: number; vt: number; dt: number };
+  const touroMap: Record<string, TouroRow> = {};
+  for (const s of sessoes) {
+    const k = s.touro.nome;
+    if (!touroMap[k]) touroMap[k] = { nome: k, viaveis: 0, clivados: 0, previa: 0, prod: 0, te: 0, vt: 0, dt: 0 };
+    touroMap[k].viaveis  += s.oocitosviaveis;
+    touroMap[k].clivados += s.clivados;
+    touroMap[k].previa   += s.previa;
+    touroMap[k].prod     += s.embProduzidos;
+    touroMap[k].te       += s.te;
+    touroMap[k].vt       += s.vt;
+    touroMap[k].dt       += s.dt;
   }
   const tourosResumo = Object.values(touroMap);
+
+  // Tabela por touro compartilhada (produção)
+  const TabelaProducaoPorTouro = () => (
+    <Table>
+      <TableHeader>
+        <TableRow className="bg-slate-50">
+          <TableHead>Touro</TableHead>
+          <TableHead className="text-right">Oóc. Viáveis</TableHead>
+          <TableHead className="text-right">Produzidos</TableHead>
+          <TableHead className="text-right">TE</TableHead>
+          <TableHead className="text-right">VT</TableHead>
+          <TableHead className="text-right">DT</TableHead>
+          <TableHead className="text-right">% Prod.</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {tourosResumo.map((t) => (
+          <TableRow key={t.nome}>
+            <TableCell className="font-medium">{t.nome}</TableCell>
+            <TableCell className="text-right">{t.viaveis}</TableCell>
+            <TableCell className="text-right">{t.prod}</TableCell>
+            <TableCell className="text-right">{t.te}</TableCell>
+            <TableCell className="text-right">{t.vt}</TableCell>
+            <TableCell className="text-right">{t.dt}</TableCell>
+            <TableCell className="text-right font-medium text-blue-700">
+              {t.viaveis > 0 ? formatPercent(t.prod / t.viaveis) : "—"}
+            </TableCell>
+          </TableRow>
+        ))}
+        {tourosResumo.length > 1 && (
+          <TableRow className="bg-slate-50 font-semibold border-t-2 text-xs">
+            <TableCell className="text-slate-600">Total</TableCell>
+            <TableCell className="text-right">{totalViaveis}</TableCell>
+            <TableCell className="text-right">{totalProd}</TableCell>
+            <TableCell className="text-right">{totalTE}</TableCell>
+            <TableCell className="text-right">{totalVT}</TableCell>
+            <TableCell className="text-right">{totalDT}</TableCell>
+            <TableCell className="text-right text-blue-700">
+              {totalViaveis > 0 ? formatPercent(totalProd / totalViaveis) : "—"}
+            </TableCell>
+          </TableRow>
+        )}
+      </TableBody>
+    </Table>
+  );
 
   return (
     <div>
@@ -256,15 +336,17 @@ export default async function RelatoriosPage({
         initialModo={modo}
         initialClienteFilter={clienteFilter}
         initialPartida={partida}
+        initialFiltroDoadora={filtroDoadora}
+        initialFiltroTouro={filtroTouro}
       />
 
-      {tipo && sessoes.length === 0 && (
+      {(tipo || isFreeFiltroMode) && sessoes.length === 0 && (
         <div className="text-center py-12 text-slate-400">
-          <p>Nenhuma sessão encontrada{entidadeId ? " para os filtros selecionados" : " no período"}.</p>
+          <p>Nenhuma sessão encontrada{(entidadeId || isFreeFiltroMode) ? " para os filtros selecionados" : " no período"}.</p>
         </div>
       )}
 
-      {/* ── Modo ranking: tipo selecionado sem entidade específica ── */}
+      {/* ── Modo ranking ── */}
       {isRankingMode && sessoes.length > 0 && (
         <>
           <div className="flex items-center justify-between mb-4 print:mb-2">
@@ -345,7 +427,7 @@ export default async function RelatoriosPage({
       )}
 
       {/* ── Modo detalhe: entidade específica selecionada ── */}
-      {!isRankingMode && sessoes.length > 0 && (
+      {!isRankingMode && !isFreeFiltroMode && sessoes.length > 0 && (
         <>
           <div className="flex items-center justify-between mb-4 print:mb-2">
             <h3 className="text-base font-semibold text-slate-700">{titulo}</h3>
@@ -370,12 +452,12 @@ export default async function RelatoriosPage({
                 ]
               : tipo === "touro"
               ? [
-                  { label: "Sessões",         value: String(sessoes.length) },
-                  { label: "Doadoras",        value: String(new Set(sessoes.map(s => s.doadoraId)).size) },
-                  { label: "Oóc. Viáveis",    value: String(totalViaveis) },
+                  { label: "Sessões",          value: String(sessoes.length) },
+                  { label: "Doadoras",         value: String(new Set(sessoes.map(s => s.doadoraId)).size) },
+                  { label: "Oóc. Viáveis",     value: String(totalViaveis) },
                   { label: "Cultivados (CIV)", value: String(totalCiv) },
-                  { label: "Produzidos",      value: String(totalProd) },
-                  { label: "Faturáveis",      value: String(totalFaturavel) },
+                  { label: "Produzidos",       value: String(totalProd) },
+                  { label: "Faturáveis",       value: String(totalFaturavel) },
                 ]
               : [
                   { label: "Sessões",         value: String(sessoes.length) },
@@ -400,7 +482,6 @@ export default async function RelatoriosPage({
             ))}
           </div>
 
-          {/* Faturado no período (apenas cliente, oculto na impressão) */}
           {faturadoPeriodo !== null && (
             <Card className="mb-4 border-emerald-200 print:hidden">
               <CardContent className="pt-4 pb-3">
@@ -410,13 +491,10 @@ export default async function RelatoriosPage({
             </Card>
           )}
 
-          {/* Benchmark — apenas para não-touro */}
           {tipo !== "touro" && (
             <Card className="mb-4 border-slate-200 print:hidden">
               <CardHeader className="pb-1">
-                <CardTitle className="text-xs font-medium text-slate-500 uppercase tracking-wide">
-                  Média do Lab
-                </CardTitle>
+                <CardTitle className="text-xs font-medium text-slate-500 uppercase tracking-wide">Média do Lab</CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="text-2xl font-bold text-slate-700">{mediaLabTaxa.toFixed(1)}%</p>
@@ -428,7 +506,6 @@ export default async function RelatoriosPage({
             </Card>
           )}
 
-          {/* Gráfico — apenas para não-touro */}
           {tipo !== "touro" && (
             <Card className="mb-6 print:hidden">
               <CardContent className="pt-4">
@@ -437,13 +514,11 @@ export default async function RelatoriosPage({
             </Card>
           )}
 
-          {/* Tabela por touro (clivagem ou prévia) */}
-          {(isClivagem || isPrevia) && tourosResumo.length > 0 && (
+          {/* Clivagem por Touro */}
+          {isClivagem && tourosResumo.length > 0 && (
             <Card className="mb-6">
               <CardHeader>
-                <CardTitle className="text-sm font-semibold text-slate-700">
-                  {isClivagem ? "Clivagem por Touro" : "Prévia por Touro"}
-                </CardTitle>
+                <CardTitle className="text-sm font-semibold text-slate-700">Clivagem por Touro</CardTitle>
               </CardHeader>
               <CardContent className="p-0 overflow-x-auto">
                 <Table>
@@ -451,10 +526,8 @@ export default async function RelatoriosPage({
                     <TableRow className="bg-slate-50">
                       <TableHead>Touro</TableHead>
                       <TableHead className="text-right">Oóc. Viáveis</TableHead>
-                      {isClivagem && <TableHead className="text-right">Clivados</TableHead>}
-                      {isClivagem && <TableHead className="text-right">% Clivagem</TableHead>}
-                      {isPrevia   && <TableHead className="text-right">Prévia</TableHead>}
-                      {isPrevia   && <TableHead className="text-right">% Prévia</TableHead>}
+                      <TableHead className="text-right">Clivados</TableHead>
+                      <TableHead className="text-right">% Clivagem</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -462,18 +535,10 @@ export default async function RelatoriosPage({
                       <TableRow key={t.nome}>
                         <TableCell className="font-medium">{t.nome}</TableCell>
                         <TableCell className="text-right">{t.viaveis}</TableCell>
-                        {isClivagem && <TableCell className="text-right">{t.clivados}</TableCell>}
-                        {isClivagem && (
-                          <TableCell className="text-right font-medium text-blue-700">
-                            {t.viaveis > 0 ? formatPercent(t.clivados / t.viaveis) : "—"}
-                          </TableCell>
-                        )}
-                        {isPrevia && <TableCell className="text-right">{t.previa}</TableCell>}
-                        {isPrevia && (
-                          <TableCell className="text-right font-medium text-blue-700">
-                            {t.viaveis > 0 ? formatPercent(t.previa / t.viaveis) : "—"}
-                          </TableCell>
-                        )}
+                        <TableCell className="text-right">{t.clivados}</TableCell>
+                        <TableCell className="text-right font-medium text-blue-700">
+                          {t.viaveis > 0 ? formatPercent(t.clivados / t.viaveis) : "—"}
+                        </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -482,7 +547,52 @@ export default async function RelatoriosPage({
             </Card>
           )}
 
-          {/* Para touro: tabela resumo por partida — só mostra se há ao menos uma partida real */}
+          {/* Prévia por Touro */}
+          {isPrevia && tourosResumo.length > 0 && (
+            <Card className="mb-6">
+              <CardHeader>
+                <CardTitle className="text-sm font-semibold text-slate-700">Prévia por Touro</CardTitle>
+              </CardHeader>
+              <CardContent className="p-0 overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="bg-slate-50">
+                      <TableHead>Touro</TableHead>
+                      <TableHead className="text-right">Oóc. Viáveis</TableHead>
+                      <TableHead className="text-right">Prévia</TableHead>
+                      <TableHead className="text-right">% Prévia</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {tourosResumo.map((t) => (
+                      <TableRow key={t.nome}>
+                        <TableCell className="font-medium">{t.nome}</TableCell>
+                        <TableCell className="text-right">{t.viaveis}</TableCell>
+                        <TableCell className="text-right">{t.previa}</TableCell>
+                        <TableCell className="text-right font-medium text-blue-700">
+                          {t.viaveis > 0 ? formatPercent(t.previa / t.viaveis) : "—"}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Produção por Touro — modo produção, apenas quando há múltiplos touros */}
+          {!isClivagem && !isPrevia && tipo !== "touro" && tourosResumo.length > 0 && (
+            <Card className="mb-6">
+              <CardHeader>
+                <CardTitle className="text-sm font-semibold text-slate-700">Produção por Touro</CardTitle>
+              </CardHeader>
+              <CardContent className="p-0 overflow-x-auto">
+                <TabelaProducaoPorTouro />
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Para touro: tabela resumo por partida */}
           {tipo === "touro" && sessoes.some(s => s.partida) && (
             <Card>
               <CardContent className="p-0 overflow-x-auto">
@@ -546,8 +656,7 @@ export default async function RelatoriosPage({
             </Card>
           )}
 
-
-          {/* Para outros tipos: tabela detalhada por sessão */}
+          {/* Tabela detalhada por sessão (não-touro) */}
           {tipo !== "touro" && (
           <Card>
             <CardContent className="p-0 overflow-x-auto">
@@ -663,6 +772,101 @@ export default async function RelatoriosPage({
             </CardContent>
           </Card>
           )}
+        </>
+      )}
+
+      {/* ── Modo filtro livre (sem tipo selecionado) ── */}
+      {isFreeFiltroMode && sessoes.length > 0 && (
+        <>
+          <div className="flex items-center justify-between mb-4 print:mb-2">
+            <h3 className="text-base font-semibold text-slate-700">{titulo}</h3>
+            <BotaoImprimir />
+          </div>
+
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+            {[
+              { label: "Sessões",         value: String(sessoes.length) },
+              { label: "Emb. Produzidos", value: String(totalProd) },
+              { label: "Faturáveis",      value: String(totalFaturavel) },
+              { label: "% Produção",      value: totalViaveis > 0 ? `${pctProducao.toFixed(1)}%` : "—" },
+            ].map((k) => (
+              <Card key={k.label} className="border-blue-200">
+                <CardHeader className="pb-1">
+                  <CardTitle className="text-xs font-medium text-slate-500 uppercase tracking-wide">{k.label}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-2xl font-bold text-blue-700">{k.value}</p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+
+          {tourosResumo.length > 0 && (
+            <Card className="mb-6">
+              <CardHeader>
+                <CardTitle className="text-sm font-semibold text-slate-700">Produção por Touro</CardTitle>
+              </CardHeader>
+              <CardContent className="p-0 overflow-x-auto">
+                <TabelaProducaoPorTouro />
+              </CardContent>
+            </Card>
+          )}
+
+          <Card>
+            <CardContent className="p-0 overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow className="text-xs">
+                    <TableHead className="whitespace-nowrap">Data OPU</TableHead>
+                    <TableHead>Doadora</TableHead>
+                    <TableHead>Touro</TableHead>
+                    <TableHead>Cliente</TableHead>
+                    <TableHead className="text-right">Viáveis</TableHead>
+                    <TableHead className="text-right">Prod.</TableHead>
+                    <TableHead className="text-right">TE</TableHead>
+                    <TableHead className="text-right">VT</TableHead>
+                    <TableHead className="text-right">DT</TableHead>
+                    <TableHead className="text-right">% Prod.</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {sessoes.map((s) => {
+                    const prod = s.oocitosviaveis > 0 ? s.embProduzidos / s.oocitosviaveis : 0;
+                    return (
+                      <TableRow key={s.id} className="text-xs">
+                        <TableCell className="whitespace-nowrap">{formatDate(s.dataOpu)}</TableCell>
+                        <TableCell>
+                          {s.doadora.nome}
+                          {s.doadora.rgd && <span className="block text-slate-400 mt-0.5">{s.doadora.rgd}</span>}
+                        </TableCell>
+                        <TableCell>{s.touro.nome}</TableCell>
+                        <TableCell>{s.cliente.nome}</TableCell>
+                        <TableCell className="text-right">{s.oocitosviaveis}</TableCell>
+                        <TableCell className="text-right">{s.embProduzidos}</TableCell>
+                        <TableCell className="text-right">{s.te}</TableCell>
+                        <TableCell className="text-right">{s.vt}</TableCell>
+                        <TableCell className="text-right">{s.dt}</TableCell>
+                        <TableCell className="text-right font-medium text-blue-700">
+                          {s.oocitosviaveis > 0 ? formatPercent(prod) : "—"}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                  <TableRow className="bg-slate-50 font-semibold border-t-2 text-xs">
+                    <TableCell colSpan={4} className="text-slate-600">Total ({sessoes.length} sessões)</TableCell>
+                    <TableCell className="text-right">{totalViaveis}</TableCell>
+                    <TableCell className="text-right">{totalProd}</TableCell>
+                    <TableCell className="text-right">{totalTE}</TableCell>
+                    <TableCell className="text-right">{totalVT}</TableCell>
+                    <TableCell className="text-right">{totalDT}</TableCell>
+                    <TableCell className="text-right text-blue-700">
+                      {totalViaveis > 0 ? formatPercent(totalProd / totalViaveis) : "—"}
+                    </TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
         </>
       )}
     </div>

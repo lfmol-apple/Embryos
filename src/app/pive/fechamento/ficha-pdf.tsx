@@ -59,12 +59,16 @@ const s = StyleSheet.create({
   thTouro:      { flexDirection: "row", backgroundColor: cor.verde, padding: "4 3" },
   trTouro:      { flexDirection: "row", borderBottom: `0.5px solid #e0e0e0`, padding: "3 3" },
   trTouroAlt:   { flexDirection: "row", borderBottom: `0.5px solid #e0e0e0`, padding: "3 3", backgroundColor: cor.cinzaClaro },
-  tNome:        { width: "28%" },
-  tViaveis:     { width: "12%", textAlign: "right" },
-  tCiv:         { width: "12%", textAlign: "right" },
-  tCliv:        { width: "12%", textAlign: "right" },
-  tPctCliv:     { width: "12%", textAlign: "right" },
-  tProd:        { width: "12%", textAlign: "right" },
+  trTouroTotal: { flexDirection: "row", borderTop: `1.5px solid ${cor.verdeBorda}`, padding: "4 3", backgroundColor: cor.verdeClaro },
+  tNome:        { width: "20%" },
+  tViaveis:     { width: "9%",  textAlign: "right" },
+  tCiv:         { width: "8%",  textAlign: "right" },
+  tCliv:        { width: "8%",  textAlign: "right" },
+  tPctCliv:     { width: "7%",  textAlign: "right" },
+  tProd:        { width: "9%",  textAlign: "right" },
+  tTE:          { width: "9%",  textAlign: "right" },
+  tVT:          { width: "9%",  textAlign: "right" },
+  tDT:          { width: "9%",  textAlign: "right" },
   tPerc:        { width: "12%", textAlign: "right" },
 
   rodape:       { position: "absolute", bottom: 20, left: 28, right: 28, flexDirection: "row", justifyContent: "space-between", color: cor.cinza, fontSize: 7, borderTop: `0.5px solid #ccc`, paddingTop: 4 },
@@ -114,15 +118,17 @@ export function FichaPDF({ sessoes, cliente, dataOpu, dataTeCongVt, tecnicoOpu, 
   const totDT       = sessoes.reduce((s, x) => s + x.dt, 0);
 
   // Resumo por touro
-  const touroMap: Record<string, { nome: string; viaveis: number; civ: number; cliv: number; prod: number; transf: number }> = {};
+  const touroMap: Record<string, { nome: string; viaveis: number; civ: number; cliv: number; prod: number; te: number; vt: number; dt: number }> = {};
   for (const s of sessoes) {
     const k = s.touro.nome;
-    if (!touroMap[k]) touroMap[k] = { nome: k, viaveis: 0, civ: 0, cliv: 0, prod: 0, transf: 0 };
+    if (!touroMap[k]) touroMap[k] = { nome: k, viaveis: 0, civ: 0, cliv: 0, prod: 0, te: 0, vt: 0, dt: 0 };
     touroMap[k].viaveis += s.oocitosviaveis;
     touroMap[k].civ     += s.oocitosCiv;
     touroMap[k].cliv    += s.clivados;
     touroMap[k].prod    += s.embProduzidos;
-    touroMap[k].transf  += s.te + s.vt + s.dt;
+    touroMap[k].te      += s.te;
+    touroMap[k].vt      += s.vt;
+    touroMap[k].dt      += s.dt;
   }
   const touros = Object.values(touroMap);
 
@@ -247,6 +253,9 @@ export function FichaPDF({ sessoes, cliente, dataOpu, dataTeCongVt, tecnicoOpu, 
             <Text style={[s.thCell, s.tCliv]}>Clivados</Text>
             <Text style={[s.thCell, s.tPctCliv]}>% Cliv.</Text>
             <Text style={[s.thCell, s.tProd]}>Produção</Text>
+            <Text style={[s.thCell, s.tTE]}>TE</Text>
+            <Text style={[s.thCell, s.tVT]}>VT</Text>
+            <Text style={[s.thCell, s.tDT]}>DT</Text>
             <Text style={[s.thCell, s.tPerc]}>% Prod.</Text>
           </View>
           {touros.map((t, i) => (
@@ -255,11 +264,27 @@ export function FichaPDF({ sessoes, cliente, dataOpu, dataTeCongVt, tecnicoOpu, 
               <Text style={s.tViaveis}>{fmt(t.viaveis)}</Text>
               <Text style={s.tCiv}>{fmt(t.civ)}</Text>
               <Text style={s.tCliv}>{fmt(t.cliv)}</Text>
-              <Text style={[s.tPctCliv]}>{pct(t.cliv, t.viaveis)}</Text>
+              <Text style={s.tPctCliv}>{pct(t.cliv, t.viaveis)}</Text>
               <Text style={s.tProd}>{fmt(t.prod)}</Text>
+              <Text style={s.tTE}>{fmt(t.te)}</Text>
+              <Text style={s.tVT}>{fmt(t.vt)}</Text>
+              <Text style={s.tDT}>{fmt(t.dt)}</Text>
               <Text style={[s.tPerc, { color: cor.verde }]}>{pct(t.prod, t.viaveis)}</Text>
             </View>
           ))}
+          {/* Total por touro */}
+          <View style={s.trTouroTotal}>
+            <Text style={[s.tNome, s.tdTotal]}>TOTAL</Text>
+            <Text style={[s.tViaveis, s.tdTotal]}>{fmt(totViaveis)}</Text>
+            <Text style={[s.tCiv,     s.tdTotal]}>{fmt(totCiv)}</Text>
+            <Text style={[s.tCliv,    s.tdTotal]}>{fmt(totCliv)}</Text>
+            <Text style={[s.tPctCliv, s.tdTotal]}>{pct(totCliv, totViaveis)}</Text>
+            <Text style={[s.tProd,    s.tdTotal]}>{fmt(totProd)}</Text>
+            <Text style={[s.tTE,      s.tdTotal]}>{fmt(totTE)}</Text>
+            <Text style={[s.tVT,      s.tdTotal]}>{fmt(totVT)}</Text>
+            <Text style={[s.tDT,      s.tdTotal]}>{fmt(totDT)}</Text>
+            <Text style={[s.tPerc,    s.tdTotal]}>{pct(totProd, totViaveis)}</Text>
+          </View>
         </View>
 
         {/* Rodapé */}

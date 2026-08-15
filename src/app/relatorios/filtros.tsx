@@ -25,12 +25,14 @@ interface Props {
   initialModo:          string;
   initialClienteFilter: string;
   initialPartida:       string;
+  initialFiltroDoadora: string;
+  initialFiltroTouro:   string;
 }
 
 export function FiltrosRelatorio({
   doadoras, touros, clientes, tecnicos, labs, tourosPartidas,
   initialTipo, initialEntidadeId, initialDataInicio, initialDataFim, initialModo,
-  initialClienteFilter, initialPartida,
+  initialClienteFilter, initialPartida, initialFiltroDoadora, initialFiltroTouro,
 }: Props) {
   const router = useRouter();
   const [tipo,          setTipo]          = useState(initialTipo);
@@ -40,6 +42,8 @@ export function FiltrosRelatorio({
   const [modo,          setModo]          = useState(initialModo);
   const [clienteFilter, setClienteFilter] = useState(initialClienteFilter);
   const [partida,       setPartida]       = useState(initialPartida);
+  const [filtroDoadora, setFiltroDoadora] = useState(initialFiltroDoadora);
+  const [filtroTouro,   setFiltroTouro]   = useState(initialFiltroTouro);
   const [busca,         setBusca]         = useState(() => {
     if (!initialEntidadeId || !initialTipo) return "";
     if (initialTipo === "touro") {
@@ -65,7 +69,6 @@ export function FiltrosRelatorio({
 
   useEffect(() => { setMounted(true); }, []);
 
-  // Calcula posição do dropdown relativo à janela (position: fixed)
   function calcDropStyle() {
     if (!dropRef.current) return;
     const rect = dropRef.current.getBoundingClientRect();
@@ -79,7 +82,6 @@ export function FiltrosRelatorio({
     });
   }
 
-  // Fecha ao clicar fora (verifica tanto o input quanto o portal)
   useEffect(() => {
     function handler(e: MouseEvent) {
       const inInput  = dropRef.current?.contains(e.target as Node);
@@ -90,7 +92,6 @@ export function FiltrosRelatorio({
     return () => document.removeEventListener("mousedown", handler);
   }, []);
 
-  // Recalcula posição ao rolar / redimensionar enquanto aberto
   useEffect(() => {
     if (!dropOpen) return;
     const update = () => calcDropStyle();
@@ -108,6 +109,8 @@ export function FiltrosRelatorio({
     setClienteFilter("");
     setPartida("");
     setBusca("");
+    setFiltroDoadora("");
+    setFiltroTouro("");
     setDropOpen(false);
   }
 
@@ -127,19 +130,25 @@ export function FiltrosRelatorio({
     setClienteFilter("");
     setPartida("");
     setBusca("");
+    setFiltroDoadora("");
+    setFiltroTouro("");
     setDropOpen(false);
     router.push("/relatorios");
   }
 
   function buscar() {
-    if (!tipo) return;
-    const p = new URLSearchParams({ tipo });
+    const temAlgo = !!(tipo || clienteFilter || filtroDoadora || filtroTouro || dataInicio || dataFim);
+    if (!temAlgo) return;
+    const p = new URLSearchParams();
+    if (tipo)          p.set("tipo",          tipo);
     if (entidadeId)    p.set("entidadeId",    entidadeId);
     if (dataInicio)    p.set("dataInicio",    dataInicio);
     if (dataFim)       p.set("dataFim",       dataFim);
     if (modo)          p.set("modo",          modo);
     if (clienteFilter) p.set("clienteFilter", clienteFilter);
     if (partida)       p.set("partida",       partida);
+    if (filtroDoadora) p.set("filtroDoadora", filtroDoadora);
+    if (filtroTouro)   p.set("filtroTouro",   filtroTouro);
     router.push(`/relatorios?${p.toString()}`);
   }
 
@@ -162,10 +171,17 @@ export function FiltrosRelatorio({
       ? ((tourosPartidas ?? []).find((tp) => tp.touroId === parseInt(entidadeId))?.partidas ?? [])
       : [];
 
-  const showClienteFilter = tipo === "doadora" || tipo === "touro";
-  const showPartidaFilter = tipo === "touro" && !!entidadeId && partidasParaTouro.length > 0;
-  const showAutocomplete  = tipo === "doadora" || tipo === "touro" || tipo === "cliente" || tipo === "tecnicoopu" || tipo === "labcampo";
-  const temFiltrosAtivos  = !!(tipo || entidadeId || dataInicio || dataFim || clienteFilter || partida);
+  // Mostrar filtro de cliente: quando tipo=doadora/touro OU modo livre (sem tipo)
+  const showClienteFilter  = tipo === "doadora" || tipo === "touro" || !tipo;
+  // Mostrar filtro de doadora: quando tipo=touro/cliente OU modo livre
+  const showFiltroDoadora  = tipo === "touro" || tipo === "cliente" || !tipo;
+  // Mostrar filtro de touro: quando tipo=doadora/cliente OU modo livre
+  const showFiltroTouro    = tipo === "doadora" || tipo === "cliente" || !tipo;
+  const showPartidaFilter  = tipo === "touro" && !!entidadeId && partidasParaTouro.length > 0;
+  const showAutocomplete   = tipo === "doadora" || tipo === "touro" || tipo === "cliente" || tipo === "tecnicoopu" || tipo === "labcampo";
+
+  const temFiltrosAtivos   = !!(tipo || entidadeId || dataInicio || dataFim || clienteFilter || partida || filtroDoadora || filtroTouro);
+  const canBuscar          = !!(tipo || clienteFilter || filtroDoadora || filtroTouro || dataInicio || dataFim);
 
   const labels: Record<string, string> = {
     doadora: "Doadora", touro: "Touro", cliente: "Cliente",
@@ -180,9 +196,10 @@ export function FiltrosRelatorio({
           {/* Tipo */}
           <div className="min-w-36">
             <Label className="text-xs mb-1 block">Tipo</Label>
-            <Select value={tipo} onValueChange={handleTipo}>
-              <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
+            <Select value={tipo || "_livre"} onValueChange={(v) => handleTipo(v === "_livre" ? "" : v)}>
+              <SelectTrigger><SelectValue placeholder="Livre (sem tipo)" /></SelectTrigger>
               <SelectContent>
+                <SelectItem value="_livre">Livre (sem tipo)</SelectItem>
                 <SelectItem value="doadora">Doadora</SelectItem>
                 <SelectItem value="touro">Touro</SelectItem>
                 <SelectItem value="cliente">Cliente</SelectItem>
@@ -192,13 +209,16 @@ export function FiltrosRelatorio({
             </Select>
           </div>
 
-          {/* Filtro de Cliente (quando tipo=doadora ou touro) */}
+          {/* Filtro de Cliente */}
           {showClienteFilter && (
             <div className="min-w-40">
               <Label className="text-xs mb-1 block">Cliente</Label>
               <Select
                 value={clienteFilter || "_todos"}
-                onValueChange={(v) => { setClienteFilter(v === "_todos" ? "" : (v ?? "")); setEntidadeId(""); setBusca(""); }}
+                onValueChange={(v) => {
+                  setClienteFilter(v === "_todos" ? "" : (v ?? ""));
+                  if (tipo === "doadora") { setEntidadeId(""); setBusca(""); }
+                }}
               >
                 <SelectTrigger><SelectValue placeholder="Todos" /></SelectTrigger>
                 <SelectContent>
@@ -209,10 +229,52 @@ export function FiltrosRelatorio({
             </div>
           )}
 
-          {/* Autocomplete com dropdown via portal */}
+          {/* Filtro de Doadora (AND) */}
+          {showFiltroDoadora && (
+            <div className="min-w-40">
+              <Label className="text-xs mb-1 block">Doadora</Label>
+              <Select
+                value={filtroDoadora || "_todas"}
+                onValueChange={(v) => setFiltroDoadora(v === "_todas" ? "" : (v ?? ""))}
+              >
+                <SelectTrigger><SelectValue placeholder="Todas" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="_todas">Todas</SelectItem>
+                  {doadoras.map((d) => (
+                    <SelectItem key={d.id} value={String(d.id)}>
+                      {d.rgd ? `${d.rgd} — ${d.nome}` : d.nome}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+
+          {/* Filtro de Touro (AND) */}
+          {showFiltroTouro && (
+            <div className="min-w-40">
+              <Label className="text-xs mb-1 block">Touro</Label>
+              <Select
+                value={filtroTouro || "_todos"}
+                onValueChange={(v) => setFiltroTouro(v === "_todos" ? "" : (v ?? ""))}
+              >
+                <SelectTrigger><SelectValue placeholder="Todos" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="_todos">Todos</SelectItem>
+                  {touros.map((t) => (
+                    <SelectItem key={t.id} value={String(t.id)}>
+                      {t.rgd ? `${t.rgd} — ${t.nome}` : t.nome}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+
+          {/* Autocomplete entidade específica */}
           {showAutocomplete && (
             <div className="relative min-w-56 flex-1" ref={dropRef}>
-              <Label className="text-xs mb-1 block">{labels[tipo] ?? "Entidade"}</Label>
+              <Label className="text-xs mb-1 block">{labels[tipo] ?? "Entidade"} específ.</Label>
               <Input
                 placeholder="Digite RGD ou nome..."
                 value={busca}
@@ -268,7 +330,7 @@ export function FiltrosRelatorio({
 
           {/* Ações */}
           <div className="flex items-end gap-2">
-            <Button onClick={buscar} disabled={!tipo}>
+            <Button onClick={buscar} disabled={!canBuscar}>
               <Search size={14} className="mr-2" />Buscar
             </Button>
             {temFiltrosAtivos && (
@@ -280,7 +342,7 @@ export function FiltrosRelatorio({
         </div>
       </CardContent>
 
-      {/* Dropdown via portal — renderizado no body, sem interferência de z-index */}
+      {/* Dropdown via portal */}
       {mounted && dropOpen && (sugestoes.length > 0 || busca.trim().length > 0) && createPortal(
         <div
           ref={portalRef}
