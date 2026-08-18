@@ -118,13 +118,14 @@ export function FichaPDF({ sessoes, cliente, dataOpu, dataTeCongVt, tecnicoOpu, 
   const totDT       = sessoes.reduce((s, x) => s + x.dt, 0);
 
   // Resumo por touro
-  const touroMap: Record<string, { nome: string; viaveis: number; civ: number; cliv: number; prod: number; te: number; vt: number; dt: number }> = {};
+  const touroMap: Record<string, { nome: string; viaveis: number; civ: number; cliv: number; previa: number; prod: number; te: number; vt: number; dt: number }> = {};
   for (const s of sessoes) {
     const k = s.touro.nome;
-    if (!touroMap[k]) touroMap[k] = { nome: k, viaveis: 0, civ: 0, cliv: 0, prod: 0, te: 0, vt: 0, dt: 0 };
+    if (!touroMap[k]) touroMap[k] = { nome: k, viaveis: 0, civ: 0, cliv: 0, previa: 0, prod: 0, te: 0, vt: 0, dt: 0 };
     touroMap[k].viaveis += s.oocitosviaveis;
     touroMap[k].civ     += s.oocitosCiv;
     touroMap[k].cliv    += s.clivados;
+    touroMap[k].previa  += s.previa;
     touroMap[k].prod    += s.embProduzidos;
     touroMap[k].te      += s.te;
     touroMap[k].vt      += s.vt;
@@ -243,48 +244,85 @@ export function FichaPDF({ sessoes, cliente, dataOpu, dataTeCongVt, tecnicoOpu, 
           </View>
         </View>
 
-        {/* Produção por Touro */}
-        <Text style={s.secaoTitulo}>Produção por Touro</Text>
+        {/* Resumo por Touro — conteúdo varia conforme o modo */}
+        <Text style={s.secaoTitulo}>{isPrevia ? "Prévia por Touro" : "Produção por Touro"}</Text>
         <View>
-          <View style={s.thTouro}>
-            <Text style={[s.thCell, s.tNome]}>Touro</Text>
-            <Text style={[s.thCell, s.tViaveis]}>Oóc. Viáveis</Text>
-            <Text style={[s.thCell, s.tCiv]}>Oóc. CIV</Text>
-            <Text style={[s.thCell, s.tCliv]}>Clivados</Text>
-            <Text style={[s.thCell, s.tPctCliv]}>% Cliv.</Text>
-            <Text style={[s.thCell, s.tProd]}>Produção</Text>
-            <Text style={[s.thCell, s.tTE]}>TE</Text>
-            <Text style={[s.thCell, s.tVT]}>VT</Text>
-            <Text style={[s.thCell, s.tDT]}>DT</Text>
-            <Text style={[s.thCell, s.tPerc]}>% Prod.</Text>
-          </View>
-          {touros.map((t, i) => (
-            <View key={t.nome} style={i % 2 === 0 ? s.trTouro : s.trTouroAlt}>
-              <Text style={[s.tNome, { fontFamily: "Helvetica-Bold" }]}>{t.nome}</Text>
-              <Text style={s.tViaveis}>{fmt(t.viaveis)}</Text>
-              <Text style={s.tCiv}>{fmt(t.civ)}</Text>
-              <Text style={s.tCliv}>{fmt(t.cliv)}</Text>
-              <Text style={s.tPctCliv}>{pct(t.cliv, t.viaveis)}</Text>
-              <Text style={s.tProd}>{fmt(t.prod)}</Text>
-              <Text style={s.tTE}>{fmt(t.te)}</Text>
-              <Text style={s.tVT}>{fmt(t.vt)}</Text>
-              <Text style={s.tDT}>{fmt(t.dt)}</Text>
-              <Text style={[s.tPerc, { color: cor.verde }]}>{pct(t.prod, t.viaveis)}</Text>
-            </View>
-          ))}
-          {/* Total por touro */}
-          <View style={s.trTouroTotal}>
-            <Text style={[s.tNome, s.tdTotal]}>TOTAL</Text>
-            <Text style={[s.tViaveis, s.tdTotal]}>{fmt(totViaveis)}</Text>
-            <Text style={[s.tCiv,     s.tdTotal]}>{fmt(totCiv)}</Text>
-            <Text style={[s.tCliv,    s.tdTotal]}>{fmt(totCliv)}</Text>
-            <Text style={[s.tPctCliv, s.tdTotal]}>{pct(totCliv, totViaveis)}</Text>
-            <Text style={[s.tProd,    s.tdTotal]}>{fmt(totProd)}</Text>
-            <Text style={[s.tTE,      s.tdTotal]}>{fmt(totTE)}</Text>
-            <Text style={[s.tVT,      s.tdTotal]}>{fmt(totVT)}</Text>
-            <Text style={[s.tDT,      s.tdTotal]}>{fmt(totDT)}</Text>
-            <Text style={[s.tPerc,    s.tdTotal]}>{pct(totProd, totViaveis)}</Text>
-          </View>
+          {isPrevia ? (
+            /* Modo prévia: Touro | Viáveis | CIV | Clivados | % Cliv | Prévia | % Prévia */
+            <>
+              <View style={s.thTouro}>
+                <Text style={[s.thCell, { width: "28%" }]}>Touro</Text>
+                <Text style={[s.thCell, { width: "12%", textAlign: "right" }]}>Oóc. Viáveis</Text>
+                <Text style={[s.thCell, { width: "12%", textAlign: "right" }]}>Oóc. CIV</Text>
+                <Text style={[s.thCell, { width: "12%", textAlign: "right" }]}>Clivados</Text>
+                <Text style={[s.thCell, { width: "12%", textAlign: "right" }]}>% Cliv.</Text>
+                <Text style={[s.thCell, { width: "12%", textAlign: "right" }]}>Prévia</Text>
+                <Text style={[s.thCell, { width: "12%", textAlign: "right" }]}>% Prévia</Text>
+              </View>
+              {touros.map((t, i) => (
+                <View key={t.nome} style={i % 2 === 0 ? s.trTouro : s.trTouroAlt}>
+                  <Text style={[{ width: "28%", fontFamily: "Helvetica-Bold" }]}>{t.nome}</Text>
+                  <Text style={{ width: "12%", textAlign: "right" }}>{fmt(t.viaveis)}</Text>
+                  <Text style={{ width: "12%", textAlign: "right" }}>{fmt(t.civ)}</Text>
+                  <Text style={{ width: "12%", textAlign: "right" }}>{fmt(t.cliv)}</Text>
+                  <Text style={{ width: "12%", textAlign: "right" }}>{pct(t.cliv, t.viaveis)}</Text>
+                  <Text style={{ width: "12%", textAlign: "right" }}>{fmt(t.previa)}</Text>
+                  <Text style={{ width: "12%", textAlign: "right", color: cor.verde }}>{pct(t.previa, t.viaveis)}</Text>
+                </View>
+              ))}
+              <View style={s.trTouroTotal}>
+                <Text style={[{ width: "28%" }, s.tdTotal]}>TOTAL</Text>
+                <Text style={[{ width: "12%", textAlign: "right" }, s.tdTotal]}>{fmt(totViaveis)}</Text>
+                <Text style={[{ width: "12%", textAlign: "right" }, s.tdTotal]}>{fmt(totCiv)}</Text>
+                <Text style={[{ width: "12%", textAlign: "right" }, s.tdTotal]}>{fmt(totCliv)}</Text>
+                <Text style={[{ width: "12%", textAlign: "right" }, s.tdTotal]}>{pct(totCliv, totViaveis)}</Text>
+                <Text style={[{ width: "12%", textAlign: "right" }, s.tdTotal]}>{fmt(totPrevia)}</Text>
+                <Text style={[{ width: "12%", textAlign: "right" }, s.tdTotal]}>{pct(totPrevia, totViaveis)}</Text>
+              </View>
+            </>
+          ) : (
+            /* Modo produção: Touro | Viáveis | CIV | Clivados | % Cliv | Produção | TE | VT | DT | % Prod */
+            <>
+              <View style={s.thTouro}>
+                <Text style={[s.thCell, s.tNome]}>Touro</Text>
+                <Text style={[s.thCell, s.tViaveis]}>Oóc. Viáveis</Text>
+                <Text style={[s.thCell, s.tCiv]}>Oóc. CIV</Text>
+                <Text style={[s.thCell, s.tCliv]}>Clivados</Text>
+                <Text style={[s.thCell, s.tPctCliv]}>% Cliv.</Text>
+                <Text style={[s.thCell, s.tProd]}>Produção</Text>
+                <Text style={[s.thCell, s.tTE]}>TE</Text>
+                <Text style={[s.thCell, s.tVT]}>VT</Text>
+                <Text style={[s.thCell, s.tDT]}>DT</Text>
+                <Text style={[s.thCell, s.tPerc]}>% Prod.</Text>
+              </View>
+              {touros.map((t, i) => (
+                <View key={t.nome} style={i % 2 === 0 ? s.trTouro : s.trTouroAlt}>
+                  <Text style={[s.tNome, { fontFamily: "Helvetica-Bold" }]}>{t.nome}</Text>
+                  <Text style={s.tViaveis}>{fmt(t.viaveis)}</Text>
+                  <Text style={s.tCiv}>{fmt(t.civ)}</Text>
+                  <Text style={s.tCliv}>{fmt(t.cliv)}</Text>
+                  <Text style={s.tPctCliv}>{pct(t.cliv, t.viaveis)}</Text>
+                  <Text style={s.tProd}>{fmt(t.prod)}</Text>
+                  <Text style={s.tTE}>{fmt(t.te)}</Text>
+                  <Text style={s.tVT}>{fmt(t.vt)}</Text>
+                  <Text style={s.tDT}>{fmt(t.dt)}</Text>
+                  <Text style={[s.tPerc, { color: cor.verde }]}>{pct(t.prod, t.viaveis)}</Text>
+                </View>
+              ))}
+              <View style={s.trTouroTotal}>
+                <Text style={[s.tNome, s.tdTotal]}>TOTAL</Text>
+                <Text style={[s.tViaveis, s.tdTotal]}>{fmt(totViaveis)}</Text>
+                <Text style={[s.tCiv,     s.tdTotal]}>{fmt(totCiv)}</Text>
+                <Text style={[s.tCliv,    s.tdTotal]}>{fmt(totCliv)}</Text>
+                <Text style={[s.tPctCliv, s.tdTotal]}>{pct(totCliv, totViaveis)}</Text>
+                <Text style={[s.tProd,    s.tdTotal]}>{fmt(totProd)}</Text>
+                <Text style={[s.tTE,      s.tdTotal]}>{fmt(totTE)}</Text>
+                <Text style={[s.tVT,      s.tdTotal]}>{fmt(totVT)}</Text>
+                <Text style={[s.tDT,      s.tdTotal]}>{fmt(totDT)}</Text>
+                <Text style={[s.tPerc,    s.tdTotal]}>{pct(totProd, totViaveis)}</Text>
+              </View>
+            </>
+          )}
         </View>
 
         {/* Rodapé */}
