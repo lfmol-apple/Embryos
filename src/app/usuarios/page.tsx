@@ -26,7 +26,7 @@ export default async function UsuariosPage() {
       </div>
 
       <div className="mb-4 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-700">
-        <strong>Colaboradores</strong> podem inserir dados, mas <strong>editar e excluir</strong> requer a senha do administrador da empresa.
+        <strong>Colaboradores</strong> acessam apenas PIVE, Sêmen/Criobanco e Cadastros. <strong>Dashboard, Faturamento, Despesas, DRE e Relatórios</strong> são restritos ao administrador, e editar/excluir requer a senha dele.
       </div>
 
       <UsuariosClient usuarios={usuarios} />

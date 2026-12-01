@@ -108,7 +108,7 @@ export default async function PivePage({
             <h2 className="text-2xl font-bold text-white">PIVE</h2>
             <p className="text-green-300 text-sm">Controle de Produção In Vitro de Embriões</p>
           </div>
-          <PiveForm doadoras={doadoras} touros={touros} clientes={clientes} estoques={estoques} />
+          <PiveForm doadoras={doadoras} touros={touros} clientes={clientes} estoques={estoques} podeFaturar={isEmpresaAdmin} />
         </div>
       </div>
 

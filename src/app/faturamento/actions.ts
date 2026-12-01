@@ -1,12 +1,14 @@
 "use server";
 
 import { getDb } from "@/lib/db";
+import { exigirAcessoFinanceiro } from "@/lib/acesso";
 import { revalidatePath } from "next/cache";
 import { randomUUID } from "crypto";
 
 type ItemFaturamento = { produto: string; numUnidades: string; valorUnitario: string };
 
 export async function criarFaturamento(formData: FormData) {
+  await exigirAcessoFinanceiro();
   const db = await getDb();
   const data      = new Date(formData.get("data") as string);
   const fazenda   = (formData.get("fazenda") as string) || "";
@@ -36,6 +38,7 @@ export async function criarFaturamento(formData: FormData) {
 }
 
 export async function marcarFaturamentoPago(id: number) {
+  await exigirAcessoFinanceiro();
   const db = await getDb();
   await db.faturamento.update({
     where: { id },
@@ -46,6 +49,7 @@ export async function marcarFaturamentoPago(id: number) {
 }
 
 export async function reverterFaturamentoPendente(id: number) {
+  await exigirAcessoFinanceiro();
   const db = await getDb();
   await db.faturamento.update({
     where: { id },
@@ -56,6 +60,7 @@ export async function reverterFaturamentoPendente(id: number) {
 }
 
 export async function excluirFaturamento(id: number) {
+  await exigirAcessoFinanceiro();
   const db = await getDb();
   await db.faturamento.delete({ where: { id } });
   revalidatePath("/faturamento");
@@ -63,6 +68,7 @@ export async function excluirFaturamento(id: number) {
 }
 
 export async function editarFaturamento(id: number, formData: FormData) {
+  await exigirAcessoFinanceiro();
   const db = await getDb();
   const data          = new Date(formData.get("data") as string);
   const fazenda       = (formData.get("fazenda") as string) || "";

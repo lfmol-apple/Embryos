@@ -17,9 +17,10 @@ interface Props {
   touros: Touro[];
   clientes: Cliente[];
   estoques: EstoqueComCliente[];
+  podeFaturar?: boolean;
 }
 
-export function PiveForm({ doadoras, touros, clientes, estoques }: Props) {
+export function PiveForm({ doadoras, touros, clientes, estoques, podeFaturar = false }: Props) {
   const [open,             setOpen]             = useState(false);
   const [doadoraBusca,     setDoadoraBusca]     = useState("");
   const [doadoraId,        setDoadoraId]        = useState("");
@@ -219,8 +220,8 @@ export function PiveForm({ doadoras, touros, clientes, estoques }: Props) {
             </div>
           </div>
 
-          {/* Seção de faturamento opcional */}
-          <div className="col-span-2 border-t border-slate-200 pt-4 mt-1">
+          {/* Seção de faturamento opcional — só para o dono */}
+          {podeFaturar && <div className="col-span-2 border-t border-slate-200 pt-4 mt-1">
             <div className="flex items-center gap-2 mb-3">
               <input
                 type="checkbox"
@@ -254,7 +255,7 @@ export function PiveForm({ doadoras, touros, clientes, estoques }: Props) {
                 </div>
               </div>
             )}
-          </div>
+          </div>}
 
           <div className="col-span-2 flex justify-end gap-2 pt-2">
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>

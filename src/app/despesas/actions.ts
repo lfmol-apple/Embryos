@@ -1,9 +1,11 @@
 "use server";
 
 import { getDb } from "@/lib/db";
+import { exigirAcessoFinanceiro } from "@/lib/acesso";
 import { revalidatePath } from "next/cache";
 
 export async function criarDespesa(formData: FormData) {
+  await exigirAcessoFinanceiro();
   const db = await getDb();
   const data          = new Date(formData.get("data") as string);
   const centroCusto   = formData.get("centroCusto") as string;
@@ -21,6 +23,7 @@ export async function criarDespesa(formData: FormData) {
 }
 
 export async function marcarDespesaPaga(id: number) {
+  await exigirAcessoFinanceiro();
   const db = await getDb();
   await db.despesa.update({
     where: { id },
@@ -31,6 +34,7 @@ export async function marcarDespesaPaga(id: number) {
 }
 
 export async function excluirDespesa(id: number) {
+  await exigirAcessoFinanceiro();
   const db = await getDb();
   await db.despesa.delete({ where: { id } });
   revalidatePath("/despesas");
@@ -38,6 +42,7 @@ export async function excluirDespesa(id: number) {
 }
 
 export async function editarDespesa(id: number, formData: FormData) {
+  await exigirAcessoFinanceiro();
   const db = await getDb();
   const data          = new Date(formData.get("data") as string);
   const centroCusto   = formData.get("centroCusto") as string;

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getIronSession } from "iron-session";
 import type { SessionData } from "@/lib/session";
 import { sessionOptions } from "@/lib/session";
+import { rotaFinanceira, HOME_COLABORADOR } from "@/lib/acesso-rotas";
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -29,6 +30,12 @@ export async function middleware(request: NextRequest) {
 
     if (!session.isLoggedIn || !session.empresaId) {
       return NextResponse.redirect(new URL("/login", request.url));
+    }
+
+    // Colaboradores não acessam o financeiro
+    if (!session.isEmpresaAdmin && !session.isAdmin && rotaFinanceira(pathname)) {
+      if (pathname.startsWith("/api/")) return new NextResponse("Acesso negado", { status: 403 });
+      return NextResponse.redirect(new URL(HOME_COLABORADOR, request.url));
     }
   } catch {
     return NextResponse.redirect(new URL("/login", request.url));

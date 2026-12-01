@@ -2,6 +2,7 @@
 
 import { getDb } from "@/lib/db";
 import { revalidatePath } from "next/cache";
+import { getSession } from "@/lib/session";
 
 export async function criarSessaoPive(formData: FormData) {
   const dataOpu          = new Date(formData.get("dataOpu") as string);
@@ -56,7 +57,8 @@ export async function criarSessaoPive(formData: FormData) {
   }
 
   // Faturamento opcional
-  const gerarFaturamento = formData.get("gerarFaturamento") === "1";
+  const sessaoUsuario    = await getSession();
+  const gerarFaturamento = !!sessaoUsuario.isEmpresaAdmin && formData.get("gerarFaturamento") === "1";
   const vencimentoFatStr = formData.get("vencimentoFat") as string | null;
 
   if (gerarFaturamento && vencimentoFatStr) {
