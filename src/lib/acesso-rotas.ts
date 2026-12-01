@@ -1,17 +1,17 @@
-// Rotas com dados financeiros: só o dono da empresa (isEmpresaAdmin) acessa.
-// Colaboradores (UsuarioEmpresa) ficam limitados a PIVE, Sêmen/Criob. e Cadastros.
-export const ROTAS_FINANCEIRAS = [
-  "/faturamento",
-  "/despesas",
-  "/dre",
+// Colaboradores (UsuarioEmpresa) só acessam as áreas listadas aqui.
+// Tudo o mais (dashboard, faturamento, despesas, DRE, minha empresa, usuários...) é só do dono.
+export const ROTAS_COLABORADOR = [
+  "/pive",
+  "/semen",
+  "/cadastros",
   "/relatorios",
   "/api/relatorio-pdf",
+  "/api/fechamento-pdf",
+  "/api/verificar-senha-admin", // senha do admin para editar/excluir
 ];
 
-// A home ("/") é o dashboard financeiro.
-export function rotaFinanceira(pathname: string): boolean {
-  if (pathname === "/") return true;
-  return ROTAS_FINANCEIRAS.some((r) => pathname === r || pathname.startsWith(r + "/"));
+export function colaboradorPode(pathname: string): boolean {
+  return ROTAS_COLABORADOR.some((r) => pathname === r || pathname.startsWith(r + "/"));
 }
 
 export const HOME_COLABORADOR = "/pive";

@@ -1,10 +1,12 @@
 import { getDb } from "@/lib/db";
+import { getSession } from "@/lib/session";
 import { formatDate } from "@/lib/format";
 import { CadastroForms } from "./cadastro-forms";
 import { FiltroCadastro } from "./filtro-cadastro";
 
 export default async function CadastrosPage() {
   const db = await getDb();
+  const verFinanceiro = !!(await getSession()).isEmpresaAdmin;
   const [clientes, doadoras, touros] = await Promise.all([
     db.cliente.findMany({
       orderBy: { nome: "asc" },
@@ -37,7 +39,7 @@ export default async function CadastrosPage() {
     telefone:      c.telefone,
     numSessoes:    c.sessoesPive.length,
     totalEmbrioes: c.sessoesPive.reduce((s, x) => s + x.embProduzidos, 0),
-    totalFaturado: c.faturamentos.reduce((s, f) => s + f.numUnidades * f.valorUnitario, 0),
+    totalFaturado: verFinanceiro ? c.faturamentos.reduce((s, f) => s + f.numUnidades * f.valorUnitario, 0) : null,
   }));
 
   const doadorasComMetrica = doadoras.map((d) => {

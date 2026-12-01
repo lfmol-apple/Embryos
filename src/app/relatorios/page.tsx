@@ -1,4 +1,5 @@
 import { getDb } from "@/lib/db";
+import { getSession } from "@/lib/session";
 import { formatBRL, formatDate, formatPercent } from "@/lib/format";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -157,7 +158,8 @@ export default async function RelatoriosPage({
 
   // Faturado no período (apenas para cliente)
   let faturadoPeriodo: number | null = null;
-  if (tipo === "cliente" && entidadeId) {
+  const podeVerFinanceiro = !!(await getSession()).isEmpresaAdmin;
+  if (podeVerFinanceiro && tipo === "cliente" && entidadeId) {
     const fatRows = await db.faturamento.findMany({
       where: {
         clienteId: parseInt(entidadeId),

@@ -21,7 +21,7 @@ type ClienteComMetrica = {
   telefone:      string | null;
   numSessoes:    number;
   totalEmbrioes: number;
-  totalFaturado: number;
+  totalFaturado: number | null;
 };
 
 type DoadoraComMetrica = {
@@ -137,7 +137,7 @@ export function FiltroCadastro({ clientes, doadoras, touros }: Props) {
                             )}
                           </p>
                           <p className="text-xs text-slate-400 mt-0.5">
-                            [{c.numSessoes} {c.numSessoes === 1 ? "sessão" : "sessões"} · {c.totalEmbrioes} emb · {formatBRL(c.totalFaturado)} faturado]
+                            [{c.numSessoes} {c.numSessoes === 1 ? "sessão" : "sessões"} · {c.totalEmbrioes} emb{c.totalFaturado !== null && ` · ${formatBRL(c.totalFaturado)} faturado`}]
                           </p>
                         </div>
                       </Link>

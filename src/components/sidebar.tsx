@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { BtnLogout } from "@/components/btn-logout";
 import { cn } from "@/lib/utils";
-import { rotaFinanceira } from "@/lib/acesso-rotas";
+import { colaboradorPode } from "@/lib/acesso-rotas";
 
 const links = [
   { href: "/",                label: "Dashboard",      icon: LayoutDashboard },
@@ -55,7 +55,7 @@ export function Sidebar({ empresaNome, isAdmin, isEmpresaAdmin, usuarioNome }: S
 
   const nav = (
     <nav className="flex flex-col gap-0.5 px-3 flex-1">
-      {links.filter(({ href }) => isEmpresaAdmin || isAdmin || !rotaFinanceira(href)).map(({ href, label, icon: Icon }) => {
+      {links.filter(({ href }) => isEmpresaAdmin || isAdmin || colaboradorPode(href)).map(({ href, label, icon: Icon }) => {
         const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
         return (
           <Link
