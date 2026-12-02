@@ -10,6 +10,7 @@ export interface SessionData {
   isEmpresaAdmin?: boolean; // dono/admin da empresa — pode editar e excluir
   usuarioId?:      number;  // id do UsuarioEmpresa colaborador (se não for o dono)
   usuarioNome?:    string;
+  adminLiberadoAte?: number; // timestamp (ms) até quando a senha do admin fica "lembrada"
 }
 
 export const sessionOptions = {

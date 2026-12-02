@@ -29,12 +29,17 @@ export function ConfirmarAdmin({ descricao, onConfirmado, children }: Props) {
   const [loading,   setLoading]   = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const abrir = useCallback(() => {
+  const abrir = useCallback(async () => {
+    // Se a senha do admin foi digitada nos últimos 30 min, executa direto
+    try {
+      const r = await fetch("/api/verificar-senha-admin");
+      if (r.ok && (await r.json()).ok) { onConfirmado(); return; }
+    } catch { /* sem conexão: cai no modal */ }
     setSenha("");
     setErro("");
     setAberto(true);
     setTimeout(() => inputRef.current?.focus(), 50);
-  }, []);
+  }, [onConfirmado]);
 
   async function confirmar() {
     if (!senha) { setErro("Digite a senha do administrador."); return; }
